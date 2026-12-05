@@ -1,1 +1,40 @@
+{% extends "base.html" %}
+{% block title %}Jadwal & Presensi OSIS{% endblock %}
+{% block content %}
+<div class="card border-0 shadow-sm mb-4 bg-primary text-white">
+  <div class="card-body p-4">
+    <h1 class="h4 fw-bold mb-1">Portal Informasi & Presensi OSIS</h1>
+    <p class="mb-0 small opacity-75">Pantau jadwal kegiatan terbaru dan catat kehadiran Anda langsung dari ponsel.</p>
+  </div>
+</div>
 
+<h2 class="h6 text-uppercase text-muted fw-bold mb-3">Daftar Kegiatan Organisasi</h2>
+
+{% if kegiatan_list %}
+  {% for k in kegiatan_list %}
+  <div class="card border-0 shadow-sm mb-3">
+    <div class="card-body">
+      <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+        <h3 class="h5 fw-bold mb-0">{{ k.judul }}</h3>
+        {% if k.status_presensi == 'buka' %}
+          <span class="badge bg-success">Presensi Buka</span>
+        {% else %}
+          <span class="badge bg-secondary">Ditutup</span>
+        {% endif %}
+      </div>
+      <p class="text-muted small mb-2">{{ k.deskripsi or 'Tidak ada deskripsi tambahan.' }}</p>
+      <div class="small text-secondary mb-3">
+        <div><strong>Lokasi:</strong> {{ k.lokasi }}</div>
+        <div><strong>Waktu:</strong> {{ k.tanggal_mulai }}</div>
+        <div><strong>Total Presensi:</strong> {{ k.total_hadir }} anggota</div>
+      </div>
+      <a href="{{ url_for('kegiatan_detail', kegiatan_id=k.id) }}" class="btn btn-primary w-100">
+        {% if k.status_presensi == 'buka' %}Isi Presensi Sekarang{% else %}Lihat Detail Kegiatan{% endif %}
+      </a>
+    </div>
+  </div>
+  {% endfor %}
+{% else %}
+  <div class="alert alert-info">Belum ada jadwal kegiatan yang ditambahkan oleh pengurus.</div>
+{% endif %}
+{% endblock %}
