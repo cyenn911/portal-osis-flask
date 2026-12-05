@@ -64,7 +64,7 @@ def init_db():
             cur.execute("SELECT id FROM pengurus WHERE username = %s", (Config.ADMIN_USERNAME,))
             if not cur.fetchone():
                 cur.execute(
-                    "INSERT INTO pengurus (username, password_hash, nama_lengkap, jabatan) VALUES (%s, %s, %s, %s)",
+                    "INSERT IGNORE INTO pengurus (username, password_hash, nama_lengkap, jabatan) VALUES (%s, %s, %s, %s)",
                     (
                         Config.ADMIN_USERNAME,
                         generate_password_hash(Config.ADMIN_PASSWORD),
