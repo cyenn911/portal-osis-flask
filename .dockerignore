@@ -1,5 +1,7 @@
 __pycache__/
 *.pyc
+*.db
 .env
 .venv/
 .git/
+tests/
