@@ -1,3 +1,6 @@
+{% extends "base.html" %}
+{% block title %}{{ kegiatan.judul }}{% endblock %}
+{% block content %}
 <a href="{{ url_for('index') }}" class="btn btn-link px-0 mb-2 text-decoration-none">&larr; Kembali ke Beranda</a>
 
 <div class="card border-0 shadow-sm mb-4">
@@ -6,7 +9,7 @@
       Presensi {{ kegiatan.status_presensi|upper }}
     </span>
     <h1 class="h4 fw-bold">{{ kegiatan.judul }}</h1>
-    <p class="text-muted">{{ kegiatan.deskripsi }}</p>
+    <p class="text-muted">{{ kegiatan.deskripsi or 'Tidak ada deskripsi tambahan.' }}</p>
     <hr>
     <div class="small">
       <div><strong>Lokasi:</strong> {{ kegiatan.lokasi }}</div>
@@ -21,17 +24,18 @@
   <div class="card-body">
     <h2 class="h5 fw-bold mb-3">Form Presensi Anggota</h2>
     <form method="POST" action="{{ url_for('submit_presensi', kegiatan_id=kegiatan.id) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <div class="mb-3">
         <label class="form-label fw-semibold">NIS (Nomor Induk Siswa)</label>
-        <input type="text" name="nis" class="form-control form-control-lg" placeholder="Contoh: 2024001" required>
+        <input type="text" name="nis" maxlength="30" class="form-control form-control-lg" placeholder="Contoh: 2024001" required>
       </div>
       <div class="mb-3">
         <label class="form-label fw-semibold">Nama Lengkap</label>
-        <input type="text" name="nama_lengkap" class="form-control form-control-lg" placeholder="Masukkan nama lengkap" required>
+        <input type="text" name="nama_lengkap" maxlength="100" class="form-control form-control-lg" placeholder="Masukkan nama lengkap" required>
       </div>
       <div class="mb-3">
         <label class="form-label fw-semibold">Kelas</label>
-        <input type="text" name="kelas" class="form-control form-control-lg" placeholder="Contoh: XI TKJ 1" required>
+        <input type="text" name="kelas" maxlength="30" class="form-control form-control-lg" placeholder="Contoh: XI TKJ 1" required>
       </div>
       <div class="mb-3">
         <label class="form-label fw-semibold">Status Kehadiran</label>
@@ -43,11 +47,11 @@
       </div>
       <div class="mb-3">
         <label class="form-label fw-semibold">Kode Presensi (dari Pengurus)</label>
-        <input type="text" name="kode_presensi" class="form-control form-control-lg text-uppercase" placeholder="Masukkan kode sesi" required>
+        <input type="text" name="kode_presensi" maxlength="20" class="form-control form-control-lg text-uppercase" placeholder="Masukkan kode sesi" required>
       </div>
       <div class="mb-3">
         <label class="form-label fw-semibold">Catatan (Opsional)</label>
-        <input type="text" name="catatan" class="form-control" placeholder="Alasan jika izin/sakit">
+        <input type="text" name="catatan" maxlength="255" class="form-control" placeholder="Alasan jika izin/sakit">
       </div>
       <button type="submit" class="btn btn-success btn-lg w-100 fw-bold">Kirim Presensi</button>
     </form>
