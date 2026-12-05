@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}{{ pengumuman.judul }} - Pengumuman OSIS{% endblock %}
+{% block content %}
+<div style="margin-bottom: 1rem;">
+  <a href="{{ url_for('pengumuman_list') }}" class="btn btn-secondary btn-sm">&larr; Semua Pengumuman</a>
+</div>
+
+<article class="nb-card" style="max-width: 780px;">
+  <div class="card-head">
+    <div class="tag-row">
+      <span class="tag {% if pengumuman.kategori == 'Penting' %}tag-warning{% elif pengumuman.kategori == 'Agenda' %}tag-accent{% else %}tag-info{% endif %}">
+        {{ pengumuman.kategori }}
+      </span>
+      {% if pengumuman.disematkan %}
+        <span class="tag tag-accent">Disematkan</span>
+      {% endif %}
+      {% if pengumuman.status_publikasi == 'draf' %}
+        <span class="tag tag-closed">Draf</span>
+      {% endif %}
+    </div>
+    <span class="text-muted" style="font-size: 0.88rem;">{{ pengumuman.created_at|dt_id }}</span>
+  </div>
+
+  <h1 class="h1" style="margin-bottom: 0.5rem;">{{ pengumuman.judul }}</h1>
+  <p class="text-muted" style="font-size: 0.9rem; padding-bottom: 1rem; border-bottom: 2px dashed rgba(20, 20, 19, 0.25);">
+    Ditulis oleh: <strong>{{ pengumuman.penulis_nama }}</strong>
+  </p>
+
+  <div class="prose-body" style="margin-top: 1.15rem;">{{ pengumuman.isi }}</div>
+</article>
+{% endblock %}

@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block title %}Edit Kegiatan - Panel Pengurus OSIS{% endblock %}
+{% block content %}
+{% set admin_heading = 'Edit Data Kegiatan' %}
+{% include "_admin_header.html" %}
+
+<div style="margin-bottom: 1rem;">
+  <a href="{{ url_for('admin_dashboard') }}" class="btn btn-secondary btn-sm">&larr; Kembali ke Dashboard</a>
+</div>
+
+<section class="nb-card" style="max-width: 720px;">
+  <h2 class="h2" style="margin-bottom: 0.35rem;">Perbarui Kegiatan</h2>
+  <p class="text-muted" style="margin-bottom: 1rem;">Ubah jadwal, kategori, kode presensi, atau status sesi tanpa menghapus data kehadiran yang sudah masuk.</p>
+
+  <form method="POST" action="{{ url_for('admin_edit_kegiatan', kegiatan_id=kegiatan.id) }}" class="form-stack" data-loading-label="Menyimpan perubahan...">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+    <div class="form-row-2">
+      <div class="field-group">
+        <label class="field-label" for="edit-judul">Judul Kegiatan</label>
+        <input id="edit-judul" type="text" name="judul" value="{{ kegiatan.judul }}" maxlength="150" class="input" required>
+      </div>
+      <div class="field-group">
+        <label class="field-label" for="edit-kategori">Kategori</label>
+        <select id="edit-kategori" name="kategori" class="select">
+          {% for kat in KATEGORI_KEGIATAN %}
+            <option value="{{ kat }}" {% if kegiatan.kategori == kat %}selected{% endif %}>{{ kat }}</option>
+          {% endfor %}
+        </select>
+      </div>
+    </div>
+
+    <div class="form-row-2">
+      <div class="field-group">
+        <label class="field-label" for="edit-lokasi">Lokasi</label>
+        <input id="edit-lokasi" type="text" name="lokasi" value="{{ kegiatan.lokasi }}" maxlength="150" class="input" required>
+      </div>
+      <div class="field-group">
+        <label class="field-label" for="edit-tanggal">Tanggal &amp; Waktu Mulai</label>
+        <input id="edit-tanggal" type="datetime-local" name="tanggal_mulai" value="{{ kegiatan.tanggal_mulai|dt_input }}" class="input" required>
+      </div>
+    </div>
+
+    <div class="form-row-2">
+      <div class="field-group">
+        <label class="field-label" for="edit-kode">Kode Presensi</label>
+        <input id="edit-kode" type="text" name="kode_presensi" value="{{ kegiatan.kode_presensi }}" maxlength="20" class="input input-upper" required>
+      </div>
+      <div class="field-group">
+        <label class="field-label" for="edit-status">Status Presensi</label>
+        <select id="edit-status" name="status_presensi" class="select">
+          <option value="buka" {% if kegiatan.status_presensi == 'buka' %}selected{% endif %}>Buka</option>
+          <option value="tutup" {% if kegiatan.status_presensi == 'tutup' %}selected{% endif %}>Tutup</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="field-group">
+      <label class="field-label" for="edit-deskripsi">Deskripsi</label>
+      <textarea id="edit-deskripsi" name="deskripsi" class="textarea" rows="3">{{ kegiatan.deskripsi or '' }}</textarea>
+    </div>
+
+    <div class="card-actions" style="margin-top: 0.25rem;">
+      <button type="submit" class="btn btn-primary">Simpan Perubahan</button>
+      <a href="{{ url_for('admin_dashboard') }}" class="btn btn-secondary">Batal</a>
+    </div>
+  </form>
+</section>
+{% endblock %}

@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block title %}Profil Pengurus OSIS - Portal OSIS SMK{% endblock %}
+{% block content %}
+<div class="section-header">
+  <div>
+    <h1>Profil Pengurus OSIS</h1>
+    <p class="text-muted">Susunan pengurus dan bidang kerja yang aktif melayani kegiatan siswa.</p>
+  </div>
+  <a href="{{ url_for('index') }}" class="btn btn-secondary btn-sm">&larr; Kembali ke Beranda</a>
+</div>
+
+{% if divisi_options %}
+  <form method="GET" action="{{ url_for('profil_pengurus') }}" class="filter-bar-3" aria-label="Filter divisi pengurus">
+    <div class="field-group">
+      <label class="field-label" for="filter-divisi">Filter berdasarkan bidang atau divisi</label>
+      <select id="filter-divisi" name="divisi" class="select">
+        <option value="semua" {% if divisi_filter == 'semua' %}selected{% endif %}>Semua divisi</option>
+        {% for div in divisi_options %}
+          <option value="{{ div }}" {% if divisi_filter == div %}selected{% endif %}>{{ div }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div></div>
+    <div style="display: flex; gap: 0.5rem;">
+      <button type="submit" class="btn btn-primary">Terapkan</button>
+      {% if divisi_filter != 'semua' %}
+        <a href="{{ url_for('profil_pengurus') }}" class="btn btn-secondary">Semua</a>
+      {% endif %}
+    </div>
+  </form>
+{% endif %}
+
+{% if daftar_pengurus %}
+  <div class="grid-cards grid-3">
+    {% for p in daftar_pengurus %}
+      <article class="nb-card">
+        <div class="pengurus-head">
+          <div class="avatar-badge" aria-hidden="true">{{ p.nama_lengkap|initials }}</div>
+          <div style="min-width: 0;">
+            <h2 class="h3">{{ p.nama_lengkap }}</h2>
+            <div style="font-weight: 700; color: var(--core-primary); font-size: 0.92rem;">{{ p.jabatan }}</div>
+          </div>
+        </div>
+
+        <div class="tag-row" style="margin-bottom: 0.65rem;">
+          <span class="tag tag-info">{{ p.divisi or 'Pengurus OSIS' }}</span>
+          {% if p.kelas %}
+            <span class="tag tag-accent">{{ p.kelas }}</span>
+          {% endif %}
+        </div>
+
+        <p class="text-muted" style="font-size: 0.92rem;">
+          {{ p.bio or 'Aktif dalam koordinasi program kerja OSIS SMK.' }}
+        </p>
+      </article>
+    {% endfor %}
+  </div>
+{% else %}
+  <div class="empty-state">
+    <h3>Profil pengurus publik belum diisi</h3>
+    <p>Pengurus dapat menambahkan dan mempublikasikan daftar pengurus beserta jabatan melalui menu Kelola Pengurus di Panel Admin.</p>
+    {% if session.get('admin_id') %}
+      <div style="margin-top: 1rem;">
+        <a href="{{ url_for('admin_pengurus') }}" class="btn btn-primary">Kelola Profil Pengurus</a>
+      </div>
+    {% endif %}
+  </div>
+{% endif %}
+{% endblock %}

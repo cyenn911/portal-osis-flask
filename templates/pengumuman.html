@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% block title %}Pengumuman OSIS - Portal OSIS SMK{% endblock %}
+{% block content %}
+<div class="section-header">
+  <div>
+    <h1>Pengumuman OSIS</h1>
+    <p class="text-muted">Informasi resmi, agenda rapat, dan pemberitahuan penting untuk siswa.</p>
+  </div>
+  <a href="{{ url_for('index') }}" class="btn btn-secondary btn-sm">&larr; Kembali ke Beranda</a>
+</div>
+
+<form method="GET" action="{{ url_for('pengumuman_list') }}" class="filter-bar-3" role="search" aria-label="Filter pengumuman">
+  <div class="field-group">
+    <label class="field-label" for="pengumuman-q">Cari judul atau isi</label>
+    <input id="pengumuman-q" type="search" name="q" value="{{ q }}" class="input" placeholder="Kata kunci pengumuman">
+  </div>
+  <div class="field-group">
+    <label class="field-label" for="pengumuman-kat">Kategori</label>
+    <select id="pengumuman-kat" name="kategori" class="select">
+      <option value="semua" {% if kategori_filter == 'semua' %}selected{% endif %}>Semua kategori</option>
+      {% for kat in KATEGORI_PENGUMUMAN %}
+        <option value="{{ kat }}" {% if kategori_filter == kat %}selected{% endif %}>{{ kat }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div style="display: flex; gap: 0.5rem;">
+    <button type="submit" class="btn btn-primary">Filter</button>
+    {% if q or kategori_filter != 'semua' %}
+      <a href="{{ url_for('pengumuman_list') }}" class="btn btn-secondary">Atur Ulang</a>
+    {% endif %}
+  </div>
+</form>
+
+{% if daftar_pengumuman %}
+  <div class="grid-cards">
+    {% for p in daftar_pengumuman %}
+      <article class="nb-card {% if p.disematkan %}nb-card-sky{% endif %}" style="display: flex; flex-direction: column; justify-content: space-between;">
+        <div>
+          <div class="card-head">
+            <div class="tag-row">
+              <span class="tag {% if p.kategori == 'Penting' %}tag-warning{% elif p.kategori == 'Agenda' %}tag-accent{% else %}tag-info{% endif %}">
+                {{ p.kategori }}
+              </span>
+              {% if p.disematkan %}
+                <span class="tag tag-accent">Disematkan</span>
+              {% endif %}
+            </div>
+            <span class="text-muted" style="font-size: 0.84rem;">{{ p.created_at|date_id }}</span>
+          </div>
+          <h2 class="h3" style="margin-bottom: 0.5rem;">{{ p.judul }}</h2>
+          <p class="text-muted" style="font-size: 0.94rem;">
+            {{ p.isi[:180] }}{% if p.isi|length > 180 %}...{% endif %}
+          </p>
+        </div>
+
+        <div class="card-actions" style="justify-content: space-between; align-items: center;">
+          <span class="text-muted" style="font-size: 0.82rem;">Oleh: {{ p.penulis_nama }}</span>
+          <a href="{{ url_for('pengumuman_detail', pengumuman_id=p.id) }}" class="btn btn-secondary btn-sm">Baca Detail</a>
+        </div>
+      </article>
+    {% endfor %}
+  </div>
+{% elif total_terbit > 0 %}
+  <div class="empty-state">
+    <h3>Tidak ada pengumuman yang cocok</h3>
+    <p>Coba kata kunci lain atau tampilkan semua kategori pengumuman.</p>
+    <div style="margin-top: 1rem;">
+      <a href="{{ url_for('pengumuman_list') }}" class="btn btn-secondary">Tampilkan Semua Pengumuman</a>
+    </div>
+  </div>
+{% else %}
+  <div class="empty-state">
+    <h3>Belum ada pengumuman yang diterbitkan</h3>
+    <p>Pengumuman resmi dari pengurus OSIS akan tampil di halaman ini setelah diterbitkan.</p>
+  </div>
+{% endif %}
+{% endblock %}

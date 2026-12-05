@@ -1,40 +1,184 @@
 {% extends "base.html" %}
-{% block title %}Jadwal & Presensi OSIS{% endblock %}
+{% block title %}Portal Informasi &amp; Presensi OSIS SMK{% endblock %}
 {% block content %}
-<div class="card border-0 shadow-sm mb-4 bg-primary text-white">
-  <div class="card-body p-4">
-    <h1 class="h4 fw-bold mb-1">Portal Informasi & Presensi OSIS</h1>
-    <p class="mb-0 small opacity-75">Pantau jadwal kegiatan terbaru dan catat kehadiran Anda langsung dari ponsel.</p>
-  </div>
-</div>
 
-<h2 class="h6 text-uppercase text-muted fw-bold mb-3">Daftar Kegiatan Organisasi</h2>
-
-{% if kegiatan_list %}
-  {% for k in kegiatan_list %}
-  <div class="card border-0 shadow-sm mb-3">
-    <div class="card-body">
-      <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
-        <h3 class="h5 fw-bold mb-0">{{ k.judul }}</h3>
-        {% if k.status_presensi == 'buka' %}
-          <span class="badge bg-success">Presensi Buka</span>
-        {% else %}
-          <span class="badge bg-secondary">Ditutup</span>
-        {% endif %}
+<section class="hero-stage" aria-labelledby="hero-heading">
+  <div class="hero-grid">
+    <div class="hero-copy">
+      <h1 id="hero-heading">Portal Informasi &amp; Presensi OSIS SMK</h1>
+      <p>Pantau jadwal kegiatan organisasi, baca pengumuman resmi pengurus, dan catat kehadiran Anda memakai NIS serta kode sesi.</p>
+      <div class="hero-actions">
+        <a href="#daftar-kegiatan" class="btn btn-primary">Lihat Daftar Kegiatan</a>
+        <a href="{{ url_for('riwayat') }}" class="btn btn-secondary">Cek Riwayat NIS</a>
       </div>
-      <p class="text-muted small mb-2">{{ k.deskripsi or 'Tidak ada deskripsi tambahan.' }}</p>
-      <div class="small text-secondary mb-3">
-        <div><strong>Lokasi:</strong> {{ k.lokasi }}</div>
-        <div><strong>Waktu:</strong> {{ k.tanggal_mulai }}</div>
-        <div><strong>Total Presensi:</strong> {{ k.total_hadir }} anggota</div>
-      </div>
-      <a href="{{ url_for('kegiatan_detail', kegiatan_id=k.id) }}" class="btn btn-primary w-100">
-        {% if k.status_presensi == 'buka' %}Isi Presensi Sekarang{% else %}Lihat Detail Kegiatan{% endif %}
-      </a>
     </div>
+
+    <aside class="glass-panel" aria-label="Sesi presensi aktif">
+      {% if kegiatan_unggulan %}
+        <div>
+          <div class="tag-row" style="margin-bottom: 0.6rem;">
+            <span class="tag tag-open">Presensi Buka</span>
+            <span class="tag tag-info">{{ kegiatan_unggulan.kategori }}</span>
+          </div>
+          <h2 class="h3">{{ kegiatan_unggulan.judul }}</h2>
+          <p class="text-muted" style="margin-top: 0.35rem; font-size: 0.92rem;">
+            {{ kegiatan_unggulan.lokasi }} &bull; {{ kegiatan_unggulan.tanggal_mulai|dt_id }}
+          </p>
+        </div>
+        <div>
+          <div style="font-size: 0.88rem; font-weight: 700; margin-bottom: 0.6rem;">
+            Tercatat hadir/izin: {{ kegiatan_unggulan.total_hadir }} anggota
+          </div>
+          <a href="{{ url_for('kegiatan_detail', kegiatan_id=kegiatan_unggulan.id) }}" class="btn btn-accent btn-full">
+            Isi Presensi Sekarang
+          </a>
+        </div>
+      {% else %}
+        <div>
+          <span class="tag tag-closed" style="margin-bottom: 0.6rem;">Tidak Ada Sesi Buka</span>
+          <h2 class="h3">Belum ada presensi yang dibuka</h2>
+          <p class="text-muted" style="margin-top: 0.35rem; font-size: 0.92rem;">
+            Anda tetap dapat melihat arsip kegiatan atau memeriksa riwayat presensi lewat NIS.
+          </p>
+        </div>
+        <a href="{{ url_for('riwayat') }}" class="btn btn-secondary btn-full">Buka Riwayat Presensi</a>
+      {% endif %}
+    </aside>
   </div>
-  {% endfor %}
-{% else %}
-  <div class="alert alert-info">Belum ada jadwal kegiatan yang ditambahkan oleh pengurus.</div>
-{% endif %}
+</section>
+
+<section class="section-block" aria-labelledby="heading-pengumuman">
+  <div class="section-header">
+    <div>
+      <h2 id="heading-pengumuman">Pengumuman Terbaru</h2>
+      <p class="text-muted">Informasi resmi dan agenda terbaru dari pengurus OSIS.</p>
+    </div>
+    <a href="{{ url_for('pengumuman_list') }}" class="btn btn-secondary btn-sm">Semua Pengumuman</a>
+  </div>
+
+  {% if pengumuman_list %}
+    <div class="grid-2">
+      {% for p in pengumuman_list %}
+        <article class="nb-card {% if p.disematkan %}nb-card-sky{% endif %}">
+          <div class="card-head">
+            <div class="tag-row">
+              <span class="tag {% if p.kategori == 'Penting' %}tag-warning{% elif p.kategori == 'Agenda' %}tag-accent{% else %}tag-info{% endif %}">
+                {{ p.kategori }}
+              </span>
+              {% if p.disematkan %}
+                <span class="tag tag-accent">Disematkan</span>
+              {% endif %}
+            </div>
+            <span class="text-muted" style="font-size: 0.82rem;">{{ p.created_at|date_id }}</span>
+          </div>
+          <h3 class="h3" style="margin-bottom: 0.45rem;">{{ p.judul }}</h3>
+          <p class="text-muted" style="font-size: 0.93rem;">
+            {{ p.isi[:140] }}{% if p.isi|length > 140 %}...{% endif %}
+          </p>
+          <div class="card-actions">
+            <a href="{{ url_for('pengumuman_detail', pengumuman_id=p.id) }}" class="btn btn-secondary btn-sm">Baca Selengkapnya</a>
+          </div>
+        </article>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="empty-state">
+      <h3>Belum ada pengumuman yang diterbitkan</h3>
+      <p>Pengumuman akan muncul di sini setelah pengurus menuliskannya melalui panel admin.</p>
+    </div>
+  {% endif %}
+</section>
+
+<section id="daftar-kegiatan" class="section-block" aria-labelledby="heading-kegiatan">
+  <div class="section-header">
+    <div>
+      <h2 id="heading-kegiatan">Daftar Kegiatan Organisasi</h2>
+      <p class="text-muted">Pilih kegiatan untuk melihat detail jadwal atau mengirim presensi.</p>
+    </div>
+    <a href="{{ url_for('profil_pengurus') }}" class="btn btn-secondary btn-sm">Kenali Pengurus OSIS</a>
+  </div>
+
+  <form method="GET" action="{{ url_for('index') }}#daftar-kegiatan" class="filter-bar" role="search" aria-label="Filter kegiatan">
+    <div class="field-group">
+      <label class="field-label" for="filter-q">Cari kegiatan atau lokasi</label>
+      <input id="filter-q" type="search" name="q" value="{{ q }}" class="input" placeholder="Misal: Classmeeting atau Aula">
+    </div>
+    <div class="field-group">
+      <label class="field-label" for="filter-status">Status presensi</label>
+      <select id="filter-status" name="status" class="select">
+        <option value="semua" {% if status_filter == 'semua' %}selected{% endif %}>Semua status</option>
+        <option value="buka" {% if status_filter == 'buka' %}selected{% endif %}>Presensi buka</option>
+        <option value="tutup" {% if status_filter == 'tutup' %}selected{% endif %}>Ditutup</option>
+      </select>
+    </div>
+    <div class="field-group">
+      <label class="field-label" for="filter-kategori">Kategori</label>
+      <select id="filter-kategori" name="kategori" class="select">
+        <option value="semua" {% if kategori_filter == 'semua' %}selected{% endif %}>Semua kategori</option>
+        {% for kat in KATEGORI_KEGIATAN %}
+          <option value="{{ kat }}" {% if kategori_filter == kat %}selected{% endif %}>{{ kat }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div style="display: flex; gap: 0.5rem;">
+      <button type="submit" class="btn btn-primary">Terapkan</button>
+      {% if q or status_filter != 'semua' or kategori_filter != 'semua' %}
+        <a href="{{ url_for('index') }}#daftar-kegiatan" class="btn btn-secondary">Atur Ulang</a>
+      {% endif %}
+    </div>
+  </form>
+
+  {% if kegiatan_list %}
+    <div class="grid-cards">
+      {% for k in kegiatan_list %}
+        <article class="nb-card" style="display: flex; flex-direction: column; justify-content: space-between;">
+          <div>
+            <div class="card-head">
+              <div class="tag-row">
+                {% if k.status_presensi == 'buka' %}
+                  <span class="tag tag-open">Presensi Buka</span>
+                {% else %}
+                  <span class="tag tag-closed">Ditutup</span>
+                {% endif %}
+                <span class="tag tag-info">{{ k.kategori }}</span>
+              </div>
+              <span class="text-muted" style="font-size: 0.84rem; font-weight: 700;">{{ k.total_hadir }} catatan</span>
+            </div>
+
+            <h3 class="h3" style="margin-bottom: 0.45rem;">{{ k.judul }}</h3>
+            <p class="text-muted" style="font-size: 0.92rem; margin-bottom: 0.85rem;">
+              {{ k.deskripsi or 'Belum ada deskripsi tambahan untuk kegiatan ini.' }}
+            </p>
+
+            <div class="meta-list">
+              <div class="meta-item"><strong>Lokasi:</strong> {{ k.lokasi }}</div>
+              <div class="meta-item"><strong>Waktu:</strong> {{ k.tanggal_mulai|dt_id }}</div>
+            </div>
+          </div>
+
+          <div class="card-actions">
+            {% if k.status_presensi == 'buka' %}
+              <a href="{{ url_for('kegiatan_detail', kegiatan_id=k.id) }}" class="btn btn-primary btn-full">Isi Presensi Sekarang</a>
+            {% else %}
+              <a href="{{ url_for('kegiatan_detail', kegiatan_id=k.id) }}" class="btn btn-secondary btn-full">Lihat Detail Kegiatan</a>
+            {% endif %}
+          </div>
+        </article>
+      {% endfor %}
+    </div>
+  {% elif total_semua_kegiatan > 0 %}
+    <div class="empty-state">
+      <h3>Tidak ada kegiatan yang cocok</h3>
+      <p>Coba ubah kata kunci pencarian atau pilih semua status untuk menampilkan kegiatan yang ada.</p>
+      <div style="margin-top: 1rem;">
+        <a href="{{ url_for('index') }}#daftar-kegiatan" class="btn btn-secondary">Tampilkan Semua Kegiatan</a>
+      </div>
+    </div>
+  {% else %}
+    <div class="empty-state">
+      <h3>Belum ada jadwal kegiatan</h3>
+      <p>Pengurus belum menambahkan agenda kegiatan organisasi. Periksa kembali nanti atau login ke panel pengurus.</p>
+    </div>
+  {% endif %}
+</section>
 {% endblock %}

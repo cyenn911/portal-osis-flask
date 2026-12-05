@@ -1,0 +1,132 @@
+{% extends "base.html" %}
+{% block title %}Kelola Akun &amp; Profil Pengurus - Panel Pengurus OSIS{% endblock %}
+{% block content %}
+{% set admin_heading = 'Akun & Profil Pengurus' %}
+{% include "_admin_header.html" %}
+
+<div class="grid-detail">
+  <section class="nb-card nb-card-sky" aria-labelledby="heading-form-pengurus">
+    {% if edit_item %}
+      <h2 id="heading-form-pengurus" class="h2" style="margin-bottom: 0.75rem;">Edit Pengurus: {{ edit_item.username }}</h2>
+      <form method="POST" action="{{ url_for('admin_edit_pengurus', pengurus_id=edit_item.id) }}" class="form-stack" data-loading-label="Menyimpan...">
+    {% else %}
+      <h2 id="heading-form-pengurus" class="h2" style="margin-bottom: 0.75rem;">Tambah Pengurus Baru</h2>
+      <form method="POST" action="{{ url_for('admin_tambah_pengurus') }}" class="form-stack" data-loading-label="Menambahkan...">
+    {% endif %}
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+      {% if not edit_item %}
+        <div class="form-row-2">
+          <div class="field-group">
+            <label class="field-label" for="u-username">Username Login</label>
+            <input id="u-username" type="text" name="username" maxlength="50" class="input" placeholder="Misal: sekretaris_osis" required autocomplete="off">
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="u-password">Password</label>
+            <input id="u-password" type="password" name="password" minlength="6" class="input" placeholder="Minimal 6 karakter" required autocomplete="new-password">
+          </div>
+        </div>
+      {% else %}
+        <div class="field-group">
+          <label class="field-label" for="u-password-new">Password Baru (Opsional)</label>
+          <input id="u-password-new" type="password" name="password" minlength="6" class="input" placeholder="Kosongkan jika tidak ingin mengganti password" autocomplete="new-password">
+        </div>
+      {% endif %}
+
+      <div class="field-group">
+        <label class="field-label" for="u-nama">Nama Lengkap</label>
+        <input id="u-nama" type="text" name="nama_lengkap" value="{{ edit_item.nama_lengkap if edit_item else '' }}" maxlength="100" class="input" placeholder="Nama lengkap pengurus" required>
+      </div>
+
+      <div class="form-row-2">
+        <div class="field-group">
+          <label class="field-label" for="u-jabatan">Jabatan</label>
+          <input id="u-jabatan" type="text" name="jabatan" value="{{ edit_item.jabatan if edit_item else '' }}" maxlength="100" class="input" placeholder="Misal: Ketua OSIS / Sekretaris" required>
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="u-divisi">Bidang / Divisi</label>
+          <input id="u-divisi" type="text" name="divisi" value="{{ edit_item.divisi if edit_item else 'Pengurus Inti' }}" maxlength="80" class="input" placeholder="Misal: Pengurus Inti">
+        </div>
+      </div>
+
+      <div class="form-row-2">
+        <div class="field-group">
+          <label class="field-label" for="u-kelas">Kelas</label>
+          <input id="u-kelas" type="text" name="kelas" value="{{ edit_item.kelas if edit_item else '' }}" maxlength="30" class="input" placeholder="Misal: XI RPL 2">
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="u-urutan">Urutan Tampil</label>
+          <input id="u-urutan" type="number" name="urutan" value="{{ edit_item.urutan if edit_item else 1 }}" min="0" max="999" class="input">
+        </div>
+      </div>
+
+      <div class="field-group">
+        <label class="field-label" for="u-bio">Deskripsi Tugas / Bio Singkat</label>
+        <textarea id="u-bio" name="bio" class="textarea" rows="3" placeholder="Ringkasan peran atau bidang program kerja">{{ edit_item.bio if edit_item else '' }}</textarea>
+      </div>
+
+      <label class="check-row" for="u-publik">
+        <input id="u-publik" type="checkbox" name="tampil_publik" value="1" {% if edit_item and edit_item.tampil_publik %}checked{% elif not edit_item %}checked{% endif %}>
+        <span>Tampilkan di halaman publik Profil Pengurus</span>
+      </label>
+
+      <div class="card-actions" style="margin-top: 0;">
+        <button type="submit" class="btn btn-primary">
+          {% if edit_item %}Simpan Perubahan{% else %}Tambah Akun Pengurus{% endif %}
+        </button>
+        {% if edit_item %}
+          <a href="{{ url_for('admin_pengurus') }}" class="btn btn-secondary">Batal Edit</a>
+        {% endif %}
+      </div>
+    </form>
+  </section>
+
+  <section aria-labelledby="heading-list-pengurus">
+    <h2 id="heading-list-pengurus" class="h2" style="margin-bottom: 0.85rem;">Daftar Akun Pengurus ({{ daftar_pengurus|length }})</h2>
+
+    <div class="form-stack">
+      {% for p in daftar_pengurus %}
+        <article class="nb-card">
+          <div class="card-head">
+            <div class="pengurus-head" style="margin-bottom: 0;">
+              <div class="avatar-badge" aria-hidden="true">{{ p.nama_lengkap|initials }}</div>
+              <div>
+                <h3 class="h3">{{ p.nama_lengkap }}</h3>
+                <div class="text-muted" style="font-size: 0.88rem;">
+                  <span class="text-mono">{{ p.username }}</span> &bull; {{ p.jabatan }}
+                </div>
+              </div>
+            </div>
+            <div class="tag-row">
+              {% if p.tampil_publik %}
+                <span class="tag tag-open">Publik</span>
+              {% else %}
+                <span class="tag tag-closed">Internal</span>
+              {% endif %}
+            </div>
+          </div>
+
+          <div class="meta-list" style="margin-top: 0.6rem;">
+            <div class="meta-item"><strong>Divisi:</strong> {{ p.divisi or '-' }}{% if p.kelas %} &bull; <strong>Kelas:</strong> {{ p.kelas }}{% endif %} &bull; <strong>Urutan:</strong> {{ p.urutan }}</div>
+            {% if p.bio %}
+              <div class="meta-item">{{ p.bio }}</div>
+            {% endif %}
+          </div>
+
+          <div class="card-actions">
+            <a href="{{ url_for('admin_edit_pengurus', pengurus_id=p.id) }}" class="btn btn-primary btn-sm">Edit</a>
+            {% if session.get('admin_id') != p.id %}
+              <form method="POST" action="{{ url_for('admin_hapus_pengurus', pengurus_id=p.id) }}" data-confirm="Hapus akun pengurus {{ p.nama_lengkap }} ({{ p.username }})?">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="btn btn-danger btn-sm">Hapus</button>
+              </form>
+            {% else %}
+              <span class="tag tag-info">Sedang Login</span>
+            {% endif %}
+          </div>
+        </article>
+      {% endfor %}
+    </div>
+  </section>
+</div>
+{% endblock %}

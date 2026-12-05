@@ -1,39 +1,178 @@
 {% extends "base.html" %}
 {% block title %}Rekap Presensi - {{ kegiatan.judul }}{% endblock %}
 {% block content %}
-<div class="d-flex justify-content-between align-items-center mb-3">
-  <a href="{{ url_for('admin_dashboard') }}" class="btn btn-link px-0 text-decoration-none">&larr; Kembali</a>
-  <a href="{{ url_for('admin_export_csv', kegiatan_id=kegiatan.id) }}" class="btn btn-success btn-sm">Download CSV</a>
+{% set admin_heading = 'Rekap Presensi Kegiatan' %}
+{% include "_admin_header.html" %}
+
+<div class="section-header" style="margin-bottom: 1rem;">
+  <div>
+    <h2 class="h2">{{ kegiatan.judul }}</h2>
+    <p class="text-muted">
+      {{ kegiatan.lokasi }} &bull; {{ kegiatan.tanggal_mulai|dt_id }} &bull; Kode: <span class="code-chip">{{ kegiatan.kode_presensi }}</span>
+    </p>
+  </div>
+  <div style="display: flex; flex-wrap: wrap; gap: 0.5rem;">
+    <a href="{{ url_for('admin_dashboard') }}" class="btn btn-secondary btn-sm">&larr; Dashboard</a>
+    <a href="{{ url_for('admin_export_csv', kegiatan_id=kegiatan.id, q=q, status=status_filter, kelas=kelas_filter) }}" class="btn btn-success btn-sm">
+      Download CSV{% if q or status_filter != 'semua' or kelas_filter != 'semua' %} (Terfilter){% endif %}
+    </a>
+  </div>
 </div>
 
-<h1 class="h5 fw-bold mb-3">Rekap: {{ kegiatan.judul }}</h1>
+<div class="summary-strip" aria-label="Statistik presensi kegiatan">
+  <div class="summary-tile">
+    <div class="summary-label">Total Tercatat</div>
+    <div class="summary-value">{{ stats.total }}</div>
+  </div>
+  <div class="summary-tile">
+    <div class="summary-label">Hadir</div>
+    <div class="summary-value">{{ stats.hadir }} <span class="text-muted" style="font-size: 0.9rem;">({{ stats.hadir_pct }}%)</span></div>
+  </div>
+  <div class="summary-tile">
+    <div class="summary-label">Izin</div>
+    <div class="summary-value">{{ stats.izin }} <span class="text-muted" style="font-size: 0.9rem;">({{ stats.izin_pct }}%)</span></div>
+  </div>
+  <div class="summary-tile">
+    <div class="summary-label">Sakit</div>
+    <div class="summary-value">{{ stats.sakit }} <span class="text-muted" style="font-size: 0.9rem;">({{ stats.sakit_pct }}%)</span></div>
+  </div>
+</div>
 
-<div class="table-responsive bg-white rounded shadow-sm">
-  <table class="table table-sm table-striped mb-0">
-    <thead class="table-primary">
-      <tr>
-        <th>NIS</th>
-        <th>Nama</th>
-        <th>Kelas</th>
-        <th>Status</th>
-        <th>Catatan</th>
-        <th>Waktu</th>
-      </tr>
-    </thead>
-    <tbody>
-      {% for d in daftar_hadir %}
-      <tr>
-        <td>{{ d.nis }}</td>
-        <td>{{ d.nama_lengkap }}</td>
-        <td>{{ d.kelas }}</td>
-        <td><span class="badge bg-secondary">{{ d.status_kehadiran }}</span></td>
-        <td class="small">{{ d.catatan or '-' }}</td>
-        <td class="small">{{ d.waktu_presensi }}</td>
-      </tr>
-      {% else %}
-      <tr><td colspan="6" class="text-center text-muted py-3">Belum ada anggota yang presensi.</td></tr>
+{% if stats.total > 0 %}
+  <section class="nb-card" style="margin-bottom: 1.25rem;" aria-label="Distribusi kehadiran anggota">
+    <div style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.5rem; font-weight: 700; font-size: 0.9rem;">
+      <span>Proporsi Kehadiran Anggota ({{ stats.total }} orang)</span>
+      <span class="text-muted">Hadir {{ stats.hadir_pct }}% &bull; Izin {{ stats.izin_pct }}% &bull; Sakit {{ stats.sakit_pct }}%</span>
+    </div>
+    <div class="dist-bar" role="img" aria-label="Hadir {{ stats.hadir_pct }} persen, Izin {{ stats.izin_pct }} persen, Sakit {{ stats.sakit_pct }} persen">
+      {% if stats.hadir_pct > 0 %}
+        <div class="dist-seg-hadir" style="width: {{ stats.hadir_pct }}%;"></div>
+      {% endif %}
+      {% if stats.izin_pct > 0 %}
+        <div class="dist-seg-izin" style="width: {{ stats.izin_pct }}%;"></div>
+      {% endif %}
+      {% if stats.sakit_pct > 0 %}
+        <div class="dist-seg-sakit" style="width: {{ stats.sakit_pct }}%;"></div>
+      {% endif %}
+    </div>
+    <div class="tag-row">
+      <span class="tag tag-open">Hadir: {{ stats.hadir }}</span>
+      <span class="tag tag-warning">Izin: {{ stats.izin }}</span>
+      <span class="tag tag-danger">Sakit: {{ stats.sakit }}</span>
+    </div>
+  </section>
+{% endif %}
+
+{% if kelas_breakdown %}
+  <section style="margin-bottom: 1.5rem;" aria-labelledby="heading-per-kelas">
+    <h3 id="heading-per-kelas" class="h3" style="margin-bottom: 0.65rem;">Rekap per Kelas</h3>
+    <div class="table-wrap">
+      <table class="nb-table">
+        <thead>
+          <tr>
+            <th>Kelas</th>
+            <th>Total</th>
+            <th>Hadir</th>
+            <th>Izin</th>
+            <th>Sakit</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for kb in kelas_breakdown %}
+            <tr>
+              <td><strong>{{ kb.kelas }}</strong></td>
+              <td>{{ kb.total }}</td>
+              <td>{{ kb.hadir }}</td>
+              <td>{{ kb.izin }}</td>
+              <td>{{ kb.sakit }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+{% endif %}
+
+<h3 class="h3" style="margin-bottom: 0.65rem;">Daftar Anggota Tercatat</h3>
+
+<form method="GET" action="{{ url_for('admin_rekap', kegiatan_id=kegiatan.id) }}" class="filter-bar" role="search" aria-label="Filter peserta presensi">
+  <div class="field-group">
+    <label class="field-label" for="rekap-q">Cari NIS atau Nama</label>
+    <input id="rekap-q" type="search" name="q" value="{{ q }}" class="input" placeholder="Ketik NIS atau nama siswa">
+  </div>
+  <div class="field-group">
+    <label class="field-label" for="rekap-status">Status Kehadiran</label>
+    <select id="rekap-status" name="status" class="select">
+      <option value="semua" {% if status_filter == 'semua' %}selected{% endif %}>Semua status</option>
+      <option value="Hadir" {% if status_filter == 'Hadir' %}selected{% endif %}>Hadir</option>
+      <option value="Izin" {% if status_filter == 'Izin' %}selected{% endif %}>Izin</option>
+      <option value="Sakit" {% if status_filter == 'Sakit' %}selected{% endif %}>Sakit</option>
+    </select>
+  </div>
+  <div class="field-group">
+    <label class="field-label" for="rekap-kelas">Kelas</label>
+    <select id="rekap-kelas" name="kelas" class="select">
+      <option value="semua" {% if kelas_filter == 'semua' %}selected{% endif %}>Semua kelas</option>
+      {% for kls in kelas_options %}
+        <option value="{{ kls }}" {% if kelas_filter == kls %}selected{% endif %}>{{ kls }}</option>
       {% endfor %}
-    </tbody>
-  </table>
-</div>
+    </select>
+  </div>
+  <div style="display: flex; gap: 0.5rem;">
+    <button type="submit" class="btn btn-primary">Filter</button>
+    {% if q or status_filter != 'semua' or kelas_filter != 'semua' %}
+      <a href="{{ url_for('admin_rekap', kegiatan_id=kegiatan.id) }}" class="btn btn-secondary">Atur Ulang</a>
+    {% endif %}
+  </div>
+</form>
+
+{% if daftar_hadir %}
+  <div class="table-wrap">
+    <table class="nb-table">
+      <thead>
+        <tr>
+          <th>NIS</th>
+          <th>Nama Lengkap</th>
+          <th>Kelas</th>
+          <th>Status</th>
+          <th>Catatan</th>
+          <th>Waktu Presensi</th>
+          <th>Aksi</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for d in daftar_hadir %}
+          <tr>
+            <td class="text-mono">{{ d.nis }}</td>
+            <td><strong>{{ d.nama_lengkap }}</strong></td>
+            <td>{{ d.kelas }}</td>
+            <td>
+              <span class="tag {% if d.status_kehadiran == 'Hadir' %}tag-open{% elif d.status_kehadiran == 'Izin' %}tag-warning{% else %}tag-danger{% endif %}">
+                {{ d.status_kehadiran }}
+              </span>
+            </td>
+            <td class="text-muted">{{ d.catatan or '-' }}</td>
+            <td class="text-muted">{{ d.waktu_presensi|dt_id }}</td>
+            <td>
+              <form method="POST" action="{{ url_for('admin_hapus_presensi', kegiatan_id=kegiatan.id, presensi_id=d.id) }}" data-confirm="Hapus catatan presensi untuk {{ d.nama_lengkap }} ({{ d.nis }})?">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="btn btn-danger btn-sm">Hapus</button>
+              </form>
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% elif stats.total > 0 %}
+  <div class="empty-state">
+    <h3>Tidak ada peserta yang cocok dengan filter</h3>
+    <p>Ubah kata kunci pencarian atau pilih semua status dan kelas untuk melihat daftar hadir lengkap.</p>
+  </div>
+{% else %}
+  <div class="empty-state">
+    <h3>Belum ada anggota yang presensi</h3>
+    <p>Bagikan kode presensi <span class="code-chip">{{ kegiatan.kode_presensi }}</span> kepada anggota agar mereka dapat mencatat kehadiran di halaman kegiatan.</p>
+  </div>
+{% endif %}
 {% endblock %}

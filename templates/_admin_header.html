@@ -1,0 +1,27 @@
+<div class="section-header" style="margin-bottom: 1rem;">
+  <div>
+    <h1>{% block admin_heading %}{{ admin_heading or 'Panel Pengurus OSIS' }}{% endblock %}</h1>
+    <p class="text-muted">
+      Login sebagai: <strong>{{ session.get('admin_nama') }}</strong>
+      {% if session.get('admin_jabatan') %}
+        &bull; {{ session.get('admin_jabatan') }}
+      {% endif %}
+    </p>
+  </div>
+  <form method="POST" action="{{ url_for('admin_logout') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button type="submit" class="btn btn-danger btn-sm">Keluar</button>
+  </form>
+</div>
+
+<nav class="admin-subnav" aria-label="Navigasi panel pengurus">
+  <a href="{{ url_for('admin_dashboard') }}" class="btn btn-sm {% if request.endpoint in ('admin_dashboard', 'admin_edit_kegiatan', 'admin_rekap') %}btn-accent{% else %}btn-secondary{% endif %}">
+    Kegiatan &amp; Presensi
+  </a>
+  <a href="{{ url_for('admin_pengumuman') }}" class="btn btn-sm {% if request.endpoint in ('admin_pengumuman', 'admin_edit_pengumuman') %}btn-accent{% else %}btn-secondary{% endif %}">
+    Kelola Pengumuman
+  </a>
+  <a href="{{ url_for('admin_pengurus') }}" class="btn btn-sm {% if request.endpoint in ('admin_pengurus', 'admin_edit_pengurus') %}btn-accent{% else %}btn-secondary{% endif %}">
+    Akun &amp; Profil Pengurus
+  </a>
+</nav>

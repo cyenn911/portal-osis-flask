@@ -1,30 +1,77 @@
 {% extends "base.html" %}
-{% block title %}Cek Riwayat Presensi{% endblock %}
+{% block title %}Cek Riwayat Presensi - Portal OSIS SMK{% endblock %}
 {% block content %}
-<h1 class="h4 fw-bold mb-3">Cek Riwayat Presensi</h1>
-<form method="GET" action="{{ url_for('riwayat') }}" class="card border-0 shadow-sm p-3 mb-4">
-  <label class="form-label fw-semibold">Masukkan NIS Anda</label>
-  <div class="input-group">
-    <input type="text" name="nis" value="{{ nis }}" class="form-control" placeholder="Contoh: 2024001" required>
-    <button class="btn btn-primary" type="submit">Cari</button>
+<div class="section-header">
+  <div>
+    <h1>Cek Riwayat Presensi</h1>
+    <p class="text-muted">Masukkan NIS untuk memeriksa daftar kegiatan yang sudah Anda ikuti.</p>
+  </div>
+</div>
+
+<form method="GET" action="{{ url_for('riwayat') }}" class="nb-card nb-card-sky" style="margin-bottom: 1.5rem;" data-loading-label="Mencari riwayat...">
+  <div class="form-row-2" style="grid-template-columns: 1fr auto; align-items: end;">
+    <div class="field-group">
+      <label class="field-label" for="nis-search">NIS (Nomor Induk Siswa)</label>
+      <input id="nis-search" type="text" name="nis" value="{{ nis }}" maxlength="30" class="input text-mono" placeholder="Contoh: 2024001" required>
+    </div>
+    <div>
+      <button type="submit" class="btn btn-primary">Cari Riwayat</button>
+    </div>
   </div>
 </form>
 
 {% if nis %}
   {% if hasil %}
-    {% for r in hasil %}
-    <div class="card border-0 shadow-sm mb-2">
-      <div class="card-body py-2 px-3 d-flex justify-content-between align-items-center">
-        <div>
-          <div class="fw-bold">{{ r.judul }}</div>
-          <div class="small text-muted">{{ r.waktu_presensi }} &bull; {{ r.lokasi }}</div>
-        </div>
-        <span class="badge bg-primary">{{ r.status_kehadiran }}</span>
+    <div class="summary-strip" aria-label="Ringkasan presensi NIS {{ nis }}">
+      <div class="summary-tile">
+        <div class="summary-label">Total Tercatat</div>
+        <div class="summary-value">{{ summary.total }}</div>
+      </div>
+      <div class="summary-tile">
+        <div class="summary-label">Hadir</div>
+        <div class="summary-value">{{ summary.hadir }}</div>
+      </div>
+      <div class="summary-tile">
+        <div class="summary-label">Izin</div>
+        <div class="summary-value">{{ summary.izin }}</div>
+      </div>
+      <div class="summary-tile">
+        <div class="summary-label">Sakit</div>
+        <div class="summary-value">{{ summary.sakit }}</div>
       </div>
     </div>
-    {% endfor %}
+
+    <div class="grid-cards">
+      {% for r in hasil %}
+        <article class="nb-card">
+          <div class="card-head">
+            <span class="tag {% if r.status_kehadiran == 'Hadir' %}tag-open{% elif r.status_kehadiran == 'Izin' %}tag-warning{% else %}tag-danger{% endif %}">
+              {{ r.status_kehadiran }}
+            </span>
+            <span class="tag tag-info">{{ r.kategori }}</span>
+          </div>
+          <h2 class="h3" style="margin-bottom: 0.4rem;">{{ r.judul }}</h2>
+          <div class="meta-list">
+            <div class="meta-item"><strong>Nama:</strong> {{ r.nama_lengkap }} ({{ r.kelas }})</div>
+            <div class="meta-item"><strong>Lokasi:</strong> {{ r.lokasi }}</div>
+            <div class="meta-item"><strong>Waktu Presensi:</strong> {{ r.waktu_presensi|dt_id }}</div>
+            {% if r.catatan %}
+              <div class="meta-item"><strong>Catatan:</strong> {{ r.catatan }}</div>
+            {% endif %}
+          </div>
+        </article>
+      {% endfor %}
+    </div>
   {% else %}
-    <div class="alert alert-warning">Belum ada catatan presensi untuk NIS <strong>{{ nis }}</strong>.</div>
+    <div class="empty-state">
+      <h3>Belum ada catatan untuk NIS {{ nis }}</h3>
+      <p>Pastikan NIS yang dimasukkan sesuai dengan saat Anda mengisi presensi kegiatan.</p>
+    </div>
   {% endif %}
+{% else %}
+  <div class="empty-state">
+    <h3>Masukkan NIS di kolom atas</h3>
+    <p>Sistem akan menampilkan seluruh catatan Hadir, Izin, dan Sakit berdasarkan NIS Anda.</p>
+  </div>
 {% endif %}
 {% endblock %}

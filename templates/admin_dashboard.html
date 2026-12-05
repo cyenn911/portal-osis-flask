@@ -1,68 +1,164 @@
 {% extends "base.html" %}
-{% block title %}Dashboard Pengurus OSIS{% endblock %}
+{% block title %}Dashboard Pengurus OSIS - Portal OSIS SMK{% endblock %}
 {% block content %}
-<div class="d-flex justify-content-between align-items-center mb-3">
+{% set admin_heading = 'Dashboard Pengurus' %}
+{% include "_admin_header.html" %}
+
+<div class="summary-strip" aria-label="Ringkasan data portal">
+  <div class="summary-tile">
+    <div class="summary-label">Total Kegiatan</div>
+    <div class="summary-value">{{ ringkasan.total_kegiatan }}</div>
+  </div>
+  <div class="summary-tile">
+    <div class="summary-label">Sesi Presensi Buka</div>
+    <div class="summary-value">{{ ringkasan.kegiatan_buka }}</div>
+  </div>
+  <div class="summary-tile">
+    <div class="summary-label">Total Presensi Masuk</div>
+    <div class="summary-value">{{ ringkasan.total_presensi }}</div>
+  </div>
+  <div class="summary-tile">
+    <div class="summary-label">Pengumuman Terbit</div>
+    <div class="summary-value">{{ ringkasan.pengumuman_terbit }}</div>
+  </div>
+</div>
+
+<div class="section-header">
   <div>
-    <h1 class="h4 fw-bold mb-0">Dashboard Pengurus</h1>
-    <small class="text-muted">Login sebagai: {{ session.get('admin_nama') }}</small>
+    <h2 class="h2">Kelola Jadwal &amp; Presensi</h2>
+    <p class="text-muted">Atur kode sesi, buka atau tutup presensi, ubah detail kegiatan, dan lihat rekap kehadiran.</p>
   </div>
-  <a href="{{ url_for('admin_logout') }}" class="btn btn-outline-danger btn-sm">Logout</a>
+  <button type="button" class="btn btn-primary" data-collapse-toggle="panel-tambah-kegiatan" aria-expanded="false" aria-controls="panel-tambah-kegiatan">
+    + Tambah Kegiatan
+  </button>
 </div>
 
-<div class="card border-0 shadow-sm mb-4">
-  <div class="card-body">
-    <h2 class="h6 fw-bold mb-3">+ Tambah Jadwal Kegiatan Baru</h2>
-    <form method="POST" action="{{ url_for('admin_tambah_kegiatan') }}">
-      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-      <div class="mb-2">
-        <input type="text" name="judul" maxlength="150" class="form-control" placeholder="Judul Kegiatan" required>
-      </div>
-      <div class="row g-2 mb-2">
-        <div class="col-md-6">
-          <input type="text" name="lokasi" maxlength="150" class="form-control" placeholder="Lokasi (misal: Aula)" required>
-        </div>
-        <div class="col-md-6">
-          <input type="datetime-local" name="tanggal_mulai" class="form-control" required>
-        </div>
-      </div>
-      <div class="mb-2">
-        <input type="text" name="kode_presensi" maxlength="20" class="form-control text-uppercase" placeholder="Kode Presensi (misal: RAPAT01)" required>
-      </div>
-      <div class="mb-3">
-        <textarea name="deskripsi" class="form-control" rows="2" placeholder="Deskripsi singkat kegiatan"></textarea>
-      </div>
-      <button type="submit" class="btn btn-primary w-100 fw-semibold">Simpan Kegiatan</button>
-    </form>
-  </div>
-</div>
+<section id="panel-tambah-kegiatan" class="nb-card nb-card-sky collapsible-panel" style="margin-bottom: 1.25rem;" hidden aria-labelledby="heading-tambah-kegiatan">
+  <h3 id="heading-tambah-kegiatan" class="h3" style="margin-bottom: 0.9rem;">Tambah Jadwal Kegiatan Baru</h3>
+  <form method="POST" action="{{ url_for('admin_tambah_kegiatan') }}" class="form-stack" data-loading-label="Menyimpan kegiatan...">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 
-<h2 class="h6 fw-bold text-uppercase text-muted mb-2">Kelola Kegiatan & Rekap</h2>
-{% for k in kegiatan_list %}
-<div class="card border-0 shadow-sm mb-2">
-  <div class="card-body">
-    <div class="d-flex justify-content-between align-items-start">
-      <div>
-        <div class="fw-bold">{{ k.judul }}</div>
-        <div class="small text-muted">Kode: <code>{{ k.kode_presensi }}</code> &bull; Hadir: {{ k.total_hadir }}</div>
+    <div class="form-row-2">
+      <div class="field-group">
+        <label class="field-label" for="add-judul">Judul Kegiatan</label>
+        <input id="add-judul" type="text" name="judul" maxlength="150" class="input" placeholder="Misal: Rapat Evaluasi LDKS" required>
       </div>
-      <span class="badge {% if k.status_presensi == 'buka' %}bg-success{% else %}bg-secondary{% endif %}">
-        {{ k.status_presensi|upper }}
-      </span>
+      <div class="field-group">
+        <label class="field-label" for="add-kategori">Kategori</label>
+        <select id="add-kategori" name="kategori" class="select">
+          {% for kat in KATEGORI_KEGIATAN %}
+            <option value="{{ kat }}">{{ kat }}</option>
+          {% endfor %}
+        </select>
+      </div>
     </div>
-    <div class="d-flex flex-wrap gap-2 mt-3">
-      <a href="{{ url_for('admin_rekap', kegiatan_id=k.id) }}" class="btn btn-sm btn-outline-primary">Lihat Rekap</a>
-      <form method="POST" action="{{ url_for('admin_toggle_kegiatan', kegiatan_id=k.id) }}">
-        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-        <button type="submit" class="btn btn-sm btn-outline-warning">
-          {% if k.status_presensi == 'buka' %}Tutup Presensi{% else %}Buka Presensi{% endif %}
-        </button>
-      </form>
-      <form method="POST" action="{{ url_for('admin_hapus_kegiatan', kegiatan_id=k.id) }}" onsubmit="return confirm('Yakin hapus kegiatan ini?');">
-        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-        <button type="submit" class="btn btn-sm btn-outline-danger">Hapus</button>
-      </form>
+
+    <div class="form-row-2">
+      <div class="field-group">
+        <label class="field-label" for="add-lokasi">Lokasi</label>
+        <input id="add-lokasi" type="text" name="lokasi" maxlength="150" class="input" placeholder="Misal: Aula SMK" required>
+      </div>
+      <div class="field-group">
+        <label class="field-label" for="add-tanggal">Tanggal &amp; Waktu Mulai</label>
+        <input id="add-tanggal" type="datetime-local" name="tanggal_mulai" class="input" required>
+      </div>
     </div>
+
+    <div class="field-group">
+      <label class="field-label" for="add-kode">Kode Presensi</label>
+      <input id="add-kode" type="text" name="kode_presensi" maxlength="20" class="input input-upper" placeholder="Misal: RAPAT01" required>
+    </div>
+
+    <div class="field-group">
+      <label class="field-label" for="add-deskripsi">Deskripsi Singkat</label>
+      <textarea id="add-deskripsi" name="deskripsi" class="textarea" rows="2" placeholder="Agenda rapat, perlengkapan yang dibawa, atau catatan peserta"></textarea>
+    </div>
+
+    <div class="card-actions" style="margin-top: 0;">
+      <button type="submit" class="btn btn-accent">Simpan Kegiatan</button>
+    </div>
+  </form>
+</section>
+
+<form method="GET" action="{{ url_for('admin_dashboard') }}" class="filter-bar" role="search" aria-label="Filter daftar kegiatan admin">
+  <div class="field-group">
+    <label class="field-label" for="adm-q">Cari judul atau lokasi</label>
+    <input id="adm-q" type="search" name="q" value="{{ q }}" class="input" placeholder="Kata kunci kegiatan">
   </div>
-</div>
-{% endfor %}
+  <div class="field-group">
+    <label class="field-label" for="adm-status">Status</label>
+    <select id="adm-status" name="status" class="select">
+      <option value="semua" {% if status_filter == 'semua' %}selected{% endif %}>Semua status</option>
+      <option value="buka" {% if status_filter == 'buka' %}selected{% endif %}>Buka</option>
+      <option value="tutup" {% if status_filter == 'tutup' %}selected{% endif %}>Tutup</option>
+    </select>
+  </div>
+  <div class="field-group">
+    <label class="field-label" for="adm-kat">Kategori</label>
+    <select id="adm-kat" name="kategori" class="select">
+      <option value="semua" {% if kategori_filter == 'semua' %}selected{% endif %}>Semua kategori</option>
+      {% for kat in KATEGORI_KEGIATAN %}
+        <option value="{{ kat }}" {% if kategori_filter == kat %}selected{% endif %}>{{ kat }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div style="display: flex; gap: 0.5rem;">
+    <button type="submit" class="btn btn-primary">Filter</button>
+    {% if q or status_filter != 'semua' or kategori_filter != 'semua' %}
+      <a href="{{ url_for('admin_dashboard') }}" class="btn btn-secondary">Atur Ulang</a>
+    {% endif %}
+  </div>
+</form>
+
+{% if kegiatan_list %}
+  <div class="grid-cards">
+    {% for k in kegiatan_list %}
+      <article class="nb-card" style="display: flex; flex-direction: column; justify-content: space-between;">
+        <div>
+          <div class="card-head">
+            <div class="tag-row">
+              <span class="tag {% if k.status_presensi == 'buka' %}tag-open{% else %}tag-closed{% endif %}">
+                {{ k.status_presensi|upper }}
+              </span>
+              <span class="tag tag-info">{{ k.kategori }}</span>
+            </div>
+            <span class="code-chip">{{ k.kode_presensi }}</span>
+          </div>
+
+          <h3 class="h3" style="margin-bottom: 0.4rem;">{{ k.judul }}</h3>
+          <div class="meta-list">
+            <div class="meta-item"><strong>Lokasi:</strong> {{ k.lokasi }}</div>
+            <div class="meta-item"><strong>Waktu:</strong> {{ k.tanggal_mulai|dt_id }}</div>
+            <div class="meta-item"><strong>Total Presensi:</strong> {{ k.total_hadir }} anggota</div>
+          </div>
+        </div>
+
+        <div class="card-actions">
+          <a href="{{ url_for('admin_rekap', kegiatan_id=k.id) }}" class="btn btn-primary btn-sm">Lihat Rekap</a>
+          <a href="{{ url_for('admin_edit_kegiatan', kegiatan_id=k.id) }}" class="btn btn-secondary btn-sm">Edit</a>
+          <form method="POST" action="{{ url_for('admin_toggle_kegiatan', kegiatan_id=k.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="btn btn-warning btn-sm">
+              {% if k.status_presensi == 'buka' %}Tutup Presensi{% else %}Buka Presensi{% endif %}
+            </button>
+          </form>
+          <form method="POST" action="{{ url_for('admin_hapus_kegiatan', kegiatan_id=k.id) }}" data-confirm="Yakin ingin menghapus kegiatan ini beserta seluruh catatan presensinya?">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="btn btn-danger btn-sm">Hapus</button>
+          </form>
+        </div>
+      </article>
+    {% endfor %}
+  </div>
+{% elif ringkasan.total_kegiatan > 0 %}
+  <div class="empty-state">
+    <h3>Tidak ada kegiatan yang sesuai filter</h3>
+    <p>Atur ulang filter di atas untuk melihat seluruh kegiatan.</p>
+  </div>
+{% else %}
+  <div class="empty-state">
+    <h3>Belum ada kegiatan tercatat</h3>
+    <p>Klik tombol Tambah Kegiatan di atas untuk membuat jadwal dan kode presensi pertama.</p>
+  </div>
+{% endif %}
 {% endblock %}

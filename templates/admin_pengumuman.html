@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+{% block title %}Kelola Pengumuman - Panel Pengurus OSIS{% endblock %}
+{% block content %}
+{% set admin_heading = 'Kelola Pengumuman OSIS' %}
+{% include "_admin_header.html" %}
+
+<div class="grid-detail">
+  <section class="nb-card nb-card-sky" aria-labelledby="heading-form-pengumuman">
+    {% if edit_item %}
+      <h2 id="heading-form-pengumuman" class="h2" style="margin-bottom: 0.75rem;">Edit Pengumuman</h2>
+      <form method="POST" action="{{ url_for('admin_edit_pengumuman', pengumuman_id=edit_item.id) }}" class="form-stack" data-loading-label="Menyimpan...">
+    {% else %}
+      <h2 id="heading-form-pengumuman" class="h2" style="margin-bottom: 0.75rem;">Tulis Pengumuman Baru</h2>
+      <form method="POST" action="{{ url_for('admin_tambah_pengumuman') }}" class="form-stack" data-loading-label="Menerbitkan...">
+    {% endif %}
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+      <div class="field-group">
+        <label class="field-label" for="p-judul">Judul Pengumuman</label>
+        <input id="p-judul" type="text" name="judul" value="{{ edit_item.judul if edit_item else '' }}" maxlength="160" class="input" placeholder="Misal: Jadwal Pendaftaran Lomba Classmeeting" required>
+      </div>
+
+      <div class="form-row-2">
+        <div class="field-group">
+          <label class="field-label" for="p-kategori">Kategori</label>
+          <select id="p-kategori" name="kategori" class="select">
+            {% for kat in KATEGORI_PENGUMUMAN %}
+              <option value="{{ kat }}" {% if edit_item and edit_item.kategori == kat %}selected{% endif %}>{{ kat }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="p-status">Status Publikasi</label>
+          <select id="p-status" name="status_publikasi" class="select">
+            <option value="terbit" {% if not edit_item or edit_item.status_publikasi == 'terbit' %}selected{% endif %}>Terbitkan</option>
+            <option value="draf" {% if edit_item and edit_item.status_publikasi == 'draf' %}selected{% endif %}>Simpan sebagai Draf</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="field-group">
+        <label class="field-label" for="p-isi">Isi Pengumuman</label>
+        <textarea id="p-isi" name="isi" class="textarea" rows="5" placeholder="Tuliskan informasi lengkap, syarat, atau jadwal yang perlu diketahui siswa" required>{{ edit_item.isi if edit_item else '' }}</textarea>
+      </div>
+
+      <label class="check-row" for="p-pin">
+        <input id="p-pin" type="checkbox" name="disematkan" value="1" {% if edit_item and edit_item.disematkan %}checked{% endif %}>
+        <span>Sematkan di bagian atas halaman</span>
+      </label>
+
+      <div class="card-actions" style="margin-top: 0;">
+        <button type="submit" class="btn btn-primary">
+          {% if edit_item %}Simpan Perubahan{% else %}Simpan Pengumuman{% endif %}
+        </button>
+        {% if edit_item %}
+          <a href="{{ url_for('admin_pengumuman') }}" class="btn btn-secondary">Batal Edit</a>
+        {% endif %}
+      </div>
+    </form>
+  </section>
+
+  <section aria-labelledby="heading-list-pengumuman">
+    <h2 id="heading-list-pengumuman" class="h2" style="margin-bottom: 0.85rem;">Daftar Pengumuman</h2>
+
+    {% if daftar_pengumuman %}
+      <div class="form-stack">
+        {% for p in daftar_pengumuman %}
+          <article class="nb-card">
+            <div class="card-head">
+              <div class="tag-row">
+                <span class="tag {% if p.kategori == 'Penting' %}tag-warning{% elif p.kategori == 'Agenda' %}tag-accent{% else %}tag-info{% endif %}">
+                  {{ p.kategori }}
+                </span>
+                {% if p.status_publikasi == 'terbit' %}
+                  <span class="tag tag-open">Terbit</span>
+                {% else %}
+                  <span class="tag tag-closed">Draf</span>
+                {% endif %}
+                {% if p.disematkan %}
+                  <span class="tag tag-accent">Disematkan</span>
+                {% endif %}
+              </div>
+              <span class="text-muted" style="font-size: 0.82rem;">{{ p.created_at|date_id }}</span>
+            </div>
+
+            <h3 class="h3" style="margin-bottom: 0.35rem;">{{ p.judul }}</h3>
+            <p class="text-muted" style="font-size: 0.9rem;">
+              {{ p.isi[:130] }}{% if p.isi|length > 130 %}...{% endif %}
+            </p>
+
+            <div class="card-actions">
+              <a href="{{ url_for('pengumuman_detail', pengumuman_id=p.id) }}" class="btn btn-secondary btn-sm">Pratinjau</a>
+              <a href="{{ url_for('admin_edit_pengumuman', pengumuman_id=p.id) }}" class="btn btn-primary btn-sm">Edit</a>
+              <form method="POST" action="{{ url_for('admin_toggle_pin_pengumuman', pengumuman_id=p.id) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="btn btn-warning btn-sm">
+                  {% if p.disematkan %}Lepas Sematan{% else %}Sematkan{% endif %}
+                </button>
+              </form>
+              <form method="POST" action="{{ url_for('admin_hapus_pengumuman', pengumuman_id=p.id) }}" data-confirm="Hapus pengumuman ini?">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="btn btn-danger btn-sm">Hapus</button>
+              </form>
+            </div>
+          </article>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="empty-state">
+        <h3>Belum ada pengumuman</h3>
+        <p>Gunakan formulir di samping untuk membuat pengumuman pertama untuk siswa.</p>
+      </div>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

@@ -1,63 +1,97 @@
 {% extends "base.html" %}
-{% block title %}{{ kegiatan.judul }}{% endblock %}
+{% block title %}{{ kegiatan.judul }} - Portal OSIS SMK{% endblock %}
 {% block content %}
-<a href="{{ url_for('index') }}" class="btn btn-link px-0 mb-2 text-decoration-none">&larr; Kembali ke Beranda</a>
+<div style="margin-bottom: 1rem;">
+  <a href="{{ url_for('index') }}" class="btn btn-secondary btn-sm">&larr; Kembali ke Beranda</a>
+</div>
 
-<div class="card border-0 shadow-sm mb-4">
-  <div class="card-body">
-    <span class="badge {% if kegiatan.status_presensi == 'buka' %}bg-success{% else %}bg-secondary{% endif %} mb-2">
-      Presensi {{ kegiatan.status_presensi|upper }}
-    </span>
-    <h1 class="h4 fw-bold">{{ kegiatan.judul }}</h1>
-    <p class="text-muted">{{ kegiatan.deskripsi or 'Tidak ada deskripsi tambahan.' }}</p>
-    <hr>
-    <div class="small">
-      <div><strong>Lokasi:</strong> {{ kegiatan.lokasi }}</div>
-      <div><strong>Waktu Mulai:</strong> {{ kegiatan.tanggal_mulai }}</div>
-      <div><strong>Sudah Mengisi:</strong> {{ total_presensi }} anggota</div>
+<div class="grid-detail">
+  <section class="nb-card" aria-labelledby="detail-judul">
+    <div class="tag-row" style="margin-bottom: 0.75rem;">
+      <span class="tag {% if kegiatan.status_presensi == 'buka' %}tag-open{% else %}tag-closed{% endif %}">
+        Presensi {{ kegiatan.status_presensi|upper }}
+      </span>
+      <span class="tag tag-info">{{ kegiatan.kategori }}</span>
     </div>
-  </div>
-</div>
 
-{% if kegiatan.status_presensi == 'buka' %}
-<div class="card border-0 shadow-sm">
-  <div class="card-body">
-    <h2 class="h5 fw-bold mb-3">Form Presensi Anggota</h2>
-    <form method="POST" action="{{ url_for('submit_presensi', kegiatan_id=kegiatan.id) }}">
-      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-      <div class="mb-3">
-        <label class="form-label fw-semibold">NIS (Nomor Induk Siswa)</label>
-        <input type="text" name="nis" maxlength="30" class="form-control form-control-lg" placeholder="Contoh: 2024001" required>
+    <h1 id="detail-judul" class="h2" style="margin-bottom: 0.6rem;">{{ kegiatan.judul }}</h1>
+    <p class="text-muted">{{ kegiatan.deskripsi or 'Belum ada deskripsi tambahan untuk kegiatan ini.' }}</p>
+
+    <div class="meta-list" style="margin-top: 1rem; padding-top: 1rem; border-top: 2px dashed rgba(20, 20, 19, 0.25);">
+      <div class="meta-item"><strong>Lokasi:</strong> {{ kegiatan.lokasi }}</div>
+      <div class="meta-item"><strong>Waktu Mulai:</strong> {{ kegiatan.tanggal_mulai|dt_id }}</div>
+      <div class="meta-item"><strong>Total Presensi Tercatat:</strong> {{ total_presensi }} anggota</div>
+    </div>
+
+    <div class="summary-strip" style="margin-top: 1rem; margin-bottom: 0; grid-template-columns: repeat(3, minmax(0, 1fr));">
+      <div class="summary-tile">
+        <div class="summary-label">Hadir</div>
+        <div class="summary-value">{{ stats.hadir }}</div>
       </div>
-      <div class="mb-3">
-        <label class="form-label fw-semibold">Nama Lengkap</label>
-        <input type="text" name="nama_lengkap" maxlength="100" class="form-control form-control-lg" placeholder="Masukkan nama lengkap" required>
+      <div class="summary-tile">
+        <div class="summary-label">Izin</div>
+        <div class="summary-value">{{ stats.izin }}</div>
       </div>
-      <div class="mb-3">
-        <label class="form-label fw-semibold">Kelas</label>
-        <input type="text" name="kelas" maxlength="30" class="form-control form-control-lg" placeholder="Contoh: XI TKJ 1" required>
+      <div class="summary-tile">
+        <div class="summary-label">Sakit</div>
+        <div class="summary-value">{{ stats.sakit }}</div>
       </div>
-      <div class="mb-3">
-        <label class="form-label fw-semibold">Status Kehadiran</label>
-        <select name="status_kehadiran" class="form-select form-select-lg">
-          <option value="Hadir">Hadir</option>
-          <option value="Izin">Izin</option>
-          <option value="Sakit">Sakit</option>
-        </select>
+    </div>
+  </section>
+
+  <section class="nb-card {% if kegiatan.status_presensi == 'buka' %}nb-card-sky{% endif %}" aria-labelledby="form-presensi-heading">
+    {% if kegiatan.status_presensi == 'buka' %}
+      <h2 id="form-presensi-heading" class="h2" style="margin-bottom: 0.35rem;">Form Presensi Anggota</h2>
+      <p class="text-muted" style="margin-bottom: 1rem;">Isi data diri Anda dan masukkan kode sesi dari panitia atau pengurus OSIS.</p>
+
+      <form method="POST" action="{{ url_for('submit_presensi', kegiatan_id=kegiatan.id) }}" class="form-stack" data-loading-label="Mengirim presensi...">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+        <div class="field-group">
+          <label class="field-label" for="presensi-nis">NIS (Nomor Induk Siswa)</label>
+          <input id="presensi-nis" type="text" name="nis" maxlength="30" class="input text-mono" placeholder="Contoh: 2024001" required autocomplete="off">
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="presensi-nama">Nama Lengkap</label>
+          <input id="presensi-nama" type="text" name="nama_lengkap" maxlength="100" class="input" placeholder="Masukkan nama lengkap Anda" required>
+        </div>
+
+        <div class="form-row-2">
+          <div class="field-group">
+            <label class="field-label" for="presensi-kelas">Kelas</label>
+            <input id="presensi-kelas" type="text" name="kelas" maxlength="30" class="input" placeholder="Contoh: XI TKJ 1" required>
+          </div>
+
+          <div class="field-group">
+            <label class="field-label" for="presensi-status">Status Kehadiran</label>
+            <select id="presensi-status" name="status_kehadiran" class="select">
+              <option value="Hadir">Hadir</option>
+              <option value="Izin">Izin</option>
+              <option value="Sakit">Sakit</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="presensi-kode">Kode Presensi (dari Pengurus)</label>
+          <input id="presensi-kode" type="text" name="kode_presensi" maxlength="20" class="input input-upper" placeholder="Masukkan kode sesi" required autocomplete="off">
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="presensi-catatan">Catatan (Opsional)</label>
+          <input id="presensi-catatan" type="text" name="catatan" maxlength="255" class="input" placeholder="Alasan singkat jika Izin atau Sakit">
+        </div>
+
+        <button type="submit" class="btn btn-accent btn-full">Kirim Presensi</button>
+      </form>
+    {% else %}
+      <h2 id="form-presensi-heading" class="h2" style="margin-bottom: 0.5rem;">Sesi Presensi Ditutup</h2>
+      <p class="text-muted">Pengurus OSIS telah menutup pengisian presensi untuk kegiatan ini. Jika Anda sudah mengisi sebelumnya, periksa riwayat memakai NIS Anda.</p>
+      <div class="card-actions">
+        <a href="{{ url_for('riwayat') }}" class="btn btn-primary">Cek Riwayat Presensi</a>
       </div>
-      <div class="mb-3">
-        <label class="form-label fw-semibold">Kode Presensi (dari Pengurus)</label>
-        <input type="text" name="kode_presensi" maxlength="20" class="form-control form-control-lg text-uppercase" placeholder="Masukkan kode sesi" required>
-      </div>
-      <div class="mb-3">
-        <label class="form-label fw-semibold">Catatan (Opsional)</label>
-        <input type="text" name="catatan" maxlength="255" class="form-control" placeholder="Alasan jika izin/sakit">
-      </div>
-      <button type="submit" class="btn btn-success btn-lg w-100 fw-bold">Kirim Presensi</button>
-    </form>
-  </div>
+    {% endif %}
+  </section>
 </div>
-{% else %}
-<div class="alert alert-secondary">Sesi presensi untuk kegiatan ini sedang ditutup oleh pengurus.</div>
-{% endif %}
 {% endblock %}

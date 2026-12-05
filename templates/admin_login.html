@@ -1,21 +1,24 @@
 {% extends "base.html" %}
-{% block title %}Login Pengurus OSIS{% endblock %}
+{% block title %}Login Pengurus OSIS - Portal OSIS SMK{% endblock %}
 {% block content %}
-<div class="card border-0 shadow-sm mx-auto" style="max-width: 420px;">
-  <div class="card-body p-4">
-    <h1 class="h4 fw-bold mb-3 text-center">Login Pengurus OSIS</h1>
-    <form method="POST">
-      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-      <div class="mb-3">
-        <label class="form-label">Username</label>
-        <input type="text" name="username" class="form-control" required>
-      </div>
-      <div class="mb-3">
-        <label class="form-label">Password</label>
-        <input type="password" name="password" class="form-control" required>
-      </div>
-      <button type="submit" class="btn btn-primary w-100 fw-semibold">Masuk</button>
-    </form>
-  </div>
+<div class="nb-card" style="max-width: 440px; margin-inline: auto; margin-top: 1rem;">
+  <h1 class="h2" style="margin-bottom: 0.35rem;">Login Pengurus OSIS</h1>
+  <p class="text-muted" style="margin-bottom: 1.25rem;">Masuk untuk mengelola kegiatan, pengumuman, profil pengurus, dan rekap presensi.</p>
+
+  <form method="POST" action="{{ url_for('admin_login') }}" class="form-stack" data-loading-label="Memeriksa akun...">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+    <div class="field-group">
+      <label class="field-label" for="login-username">Username</label>
+      <input id="login-username" type="text" name="username" class="input" autocomplete="username" required>
+    </div>
+
+    <div class="field-group">
+      <label class="field-label" for="login-password">Password</label>
+      <input id="login-password" type="password" name="password" class="input" autocomplete="current-password" required>
+    </div>
+
+    <button type="submit" class="btn btn-primary btn-full">Masuk ke Panel Admin</button>
+  </form>
 </div>
 {% endblock %}
