@@ -1,9 +1,14 @@
 import csv
+import hmac
 import io
+import os
+import secrets
+from datetime import datetime
 from functools import wraps
+import pymysql
 from flask import (
     Flask, render_template, request, redirect,
-    url_for, flash, session, Response, jsonify
+    url_for, flash, session, Response, jsonify, abort
 )
 from werkzeug.security import check_password_hash
 from config import Config
@@ -15,12 +20,46 @@ app.config.from_object(Config)
 _db_initialized = False
 
 
+def get_csrf_token():
+    if "csrf_token" not in session:
+        session["csrf_token"] = secrets.token_hex(32)
+    return session["csrf_token"]
+
+
+app.jinja_env.globals["csrf_token"] = get_csrf_token
+
+
+def _parse_datetime(value):
+    for fmt in ("%Y-%m-%dT%H:%M", "%Y-%m-%d %H:%M", "%Y-%m-%d %H:%M:%S"):
+        try:
+            return datetime.strptime(value, fmt)
+        except ValueError:
+            continue
+    return None
+
+
+def _sanitize_csv_cell(value):
+    text = "" if value is None else str(value)
+    if text.startswith(("=", "+", "-", "@", "\t", "\r")):
+        return "'" + text
+    return text
+
+
 @app.before_request
-def ensure_db():
+def before_request_checks():
     global _db_initialized
+    if request.endpoint == "health":
+        return
+
     if not _db_initialized:
         init_db()
         _db_initialized = True
+
+    if request.method == "POST":
+        expected = session.get("csrf_token", "")
+        submitted = request.form.get("csrf_token", "")
+        if not expected or not submitted or not hmac.compare_digest(expected, submitted):
+            abort(400, description="Permintaan tidak valid (CSRF token tidak cocok).")
 
 
 def login_required(f):
@@ -93,6 +132,10 @@ def submit_presensi(kegiatan_id):
         flash("NIS, Nama, Kelas, dan Kode Presensi wajib diisi.", "danger")
         return redirect(url_for("kegiatan_detail", kegiatan_id=kegiatan_id))
 
+    if len(nis) > 30 or len(nama) > 100 or len(kelas) > 30 or len(catatan) > 255:
+        flash("Panjang input melebihi batas maksimal (NIS 30, Nama 100, Kelas 30, Catatan 255 karakter).", "danger")
+        return redirect(url_for("kegiatan_detail", kegiatan_id=kegiatan_id))
+
     if status not in ("Hadir", "Izin", "Sakit"):
         status = "Hadir"
 
@@ -121,13 +164,17 @@ def submit_presensi(kegiatan_id):
                 flash(f"NIS {nis} sudah melakukan presensi pada kegiatan ini.", "warning")
                 return redirect(url_for("kegiatan_detail", kegiatan_id=kegiatan_id))
 
-            cur.execute(
-                """
-                INSERT INTO presensi (kegiatan_id, nis, nama_lengkap, kelas, status_kehadiran, catatan)
-                VALUES (%s, %s, %s, %s, %s, %s)
-                """,
-                (kegiatan_id, nis, nama, kelas, status, catatan),
-            )
+            try:
+                cur.execute(
+                    """
+                    INSERT INTO presensi (kegiatan_id, nis, nama_lengkap, kelas, status_kehadiran, catatan)
+                    VALUES (%s, %s, %s, %s, %s, %s)
+                    """,
+                    (kegiatan_id, nis, nama, kelas, status, catatan),
+                )
+            except pymysql.err.IntegrityError:
+                flash(f"NIS {nis} sudah melakukan presensi pada kegiatan ini.", "warning")
+                return redirect(url_for("kegiatan_detail", kegiatan_id=kegiatan_id))
             flash(f"Presensi berhasil dicatat! Terima kasih, {nama}.", "success")
     finally:
         conn.close()
@@ -219,6 +266,15 @@ def admin_tambah_kegiatan():
         flash("Judul, Lokasi, Tanggal, dan Kode Presensi wajib diisi.", "danger")
         return redirect(url_for("admin_dashboard"))
 
+    if len(judul) > 150 or len(lokasi) > 150 or len(kode_presensi) > 20:
+        flash("Panjang input melebihi batas maksimal (Judul 150, Lokasi 150, Kode 20 karakter).", "danger")
+        return redirect(url_for("admin_dashboard"))
+
+    parsed_dt = _parse_datetime(tanggal_mulai)
+    if not parsed_dt:
+        flash("Format tanggal dan waktu tidak valid.", "danger")
+        return redirect(url_for("admin_dashboard"))
+
     conn = get_connection()
     try:
         with conn.cursor() as cur:
@@ -227,7 +283,7 @@ def admin_tambah_kegiatan():
                 INSERT INTO kegiatan (judul, deskripsi, lokasi, tanggal_mulai, kode_presensi, status_presensi)
                 VALUES (%s, %s, %s, %s, %s, 'buka')
                 """,
-                (judul, deskripsi, lokasi, tanggal_mulai.replace("T", " "), kode_presensi),
+                (judul, deskripsi, lokasi, parsed_dt.strftime("%Y-%m-%d %H:%M:%S"), kode_presensi),
             )
             flash("Kegiatan baru berhasil ditambahkan!", "success")
     finally:
@@ -250,6 +306,8 @@ def admin_toggle_kegiatan(kegiatan_id):
                     (new_status, kegiatan_id),
                 )
                 flash(f"Status presensi diubah menjadi {new_status.upper()}.", "info")
+            else:
+                flash("Kegiatan tidak ditemukan.", "danger")
     finally:
         conn.close()
     return redirect(url_for("admin_dashboard"))
@@ -262,7 +320,10 @@ def admin_hapus_kegiatan(kegiatan_id):
     try:
         with conn.cursor() as cur:
             cur.execute("DELETE FROM kegiatan WHERE id = %s", (kegiatan_id,))
-            flash("Kegiatan berhasil dihapus.", "info")
+            if cur.rowcount:
+                flash("Kegiatan berhasil dihapus.", "info")
+            else:
+                flash("Kegiatan tidak ditemukan.", "danger")
     finally:
         conn.close()
     return redirect(url_for("admin_dashboard"))
@@ -298,6 +359,9 @@ def admin_export_csv(kegiatan_id):
         with conn.cursor() as cur:
             cur.execute("SELECT * FROM kegiatan WHERE id = %s", (kegiatan_id,))
             kegiatan = cur.fetchone()
+            if not kegiatan:
+                flash("Kegiatan tidak ditemukan.", "danger")
+                return redirect(url_for("admin_dashboard"))
             cur.execute(
                 "SELECT nis, nama_lengkap, kelas, status_kehadiran, catatan, waktu_presensi "
                 "FROM presensi WHERE kegiatan_id = %s ORDER BY waktu_presensi ASC",
@@ -308,21 +372,27 @@ def admin_export_csv(kegiatan_id):
         conn.close()
 
     output = io.StringIO()
+    output.write("\ufeff")
     writer = csv.writer(output)
     writer.writerow(["NIS", "Nama Lengkap", "Kelas", "Status", "Catatan", "Waktu Presensi"])
     for r in rows:
         writer.writerow([
-            r["nis"], r["nama_lengkap"], r["kelas"],
-            r["status_kehadiran"], r["catatan"], r["waktu_presensi"]
+            _sanitize_csv_cell(r["nis"]),
+            _sanitize_csv_cell(r["nama_lengkap"]),
+            _sanitize_csv_cell(r["kelas"]),
+            _sanitize_csv_cell(r["status_kehadiran"]),
+            _sanitize_csv_cell(r["catatan"]),
+            _sanitize_csv_cell(r["waktu_presensi"]),
         ])
 
     filename = f"rekap-presensi-kegiatan-{kegiatan_id}.csv"
     return Response(
         output.getvalue(),
-        mimetype="text/csv",
+        mimetype="text/csv; charset=utf-8",
         headers={"Content-Disposition": f"attachment; filename={filename}"},
     )
 
 
 if __name__ == "__main__":
-    app.run(host="0.0.0.0", port=5000, debug=True)
+    debug_mode = os.environ.get("FLASK_DEBUG", "false").lower() == "true"
+    app.run(host="0.0.0.0", port=5000, debug=debug_mode)

@@ -19,8 +19,13 @@ def get_connection():
 
 def init_db():
     conn = get_connection()
+    lock_acquired = False
     try:
         with conn.cursor() as cur:
+            cur.execute("SELECT GET_LOCK('portal_osis_init_db', 10) AS acquired")
+            lock_row = cur.fetchone()
+            lock_acquired = bool(lock_row and lock_row["acquired"] == 1)
+
             cur.execute("""
                 CREATE TABLE IF NOT EXISTS pengurus (
                     id INT AUTO_INCREMENT PRIMARY KEY,
@@ -89,4 +94,10 @@ def init_db():
                     ),
                 )
     finally:
+        if lock_acquired:
+            try:
+                with conn.cursor() as cur:
+                    cur.execute("SELECT RELEASE_LOCK('portal_osis_init_db')")
+            except Exception:
+                pass
         conn.close()
