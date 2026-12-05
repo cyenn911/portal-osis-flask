@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Rekap Presensi - {{ kegiatan.judul }}{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <a href="{{ url_for('admin_dashboard') }}" class="btn btn-link px-0 text-decoration-none">&larr; Kembali</a>
+  <a href="{{ url_for('admin_export_csv', kegiatan_id=kegiatan.id) }}" class="btn btn-success btn-sm">Download CSV</a>
+</div>
+
+<h1 class="h5 fw-bold mb-3">Rekap: {{ kegiatan.judul }}</h1>
+
+<div class="table-responsive bg-white rounded shadow-sm">
+  <table class="table table-sm table-striped mb-0">
+    <thead class="table-primary">
+      <tr>
+        <th>NIS</th>
+        <th>Nama</th>
+        <th>Kelas</th>
+        <th>Status</th>
+        <th>Waktu</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for d in daftar_hadir %}
+      <tr>
+        <td>{{ d.nis }}</td>
+        <td>{{ d.nama_lengkap }}</td>
+        <td>{{ d.kelas }}</td>
+        <td><span class="badge bg-secondary">{{ d.status_kehadiran }}</span></td>
+        <td class="small">{{ d.waktu_presensi }}</td>
+      </tr>
+      {% else %}
+      <tr><td colspan="5" class="text-center text-muted py-3">Belum ada anggota yang presensi.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Login Pengurus OSIS{% endblock %}
+{% block content %}
+<div class="card border-0 shadow-sm mx-auto" style="max-width: 420px;">
+  <div class="card-body p-4">
+    <h1 class="h4 fw-bold mb-3 text-center">Login Pengurus OSIS</h1>
+    <form method="POST">
+      <div class="mb-3">
+        <label class="form-label">Username</label>
+        <input type="text" name="username" class="form-control" required>
+      </div>
+      <div class="mb-3">
+        <label class="form-label">Password</label>
+        <input type="password" name="password" class="form-control" required>
+      </div>
+      <button type="submit" class="btn btn-primary w-100 fw-semibold">Masuk</button>
+    </form>
+  </div>
+</div>
+{% endblock %}
