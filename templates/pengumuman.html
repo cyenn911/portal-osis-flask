@@ -32,7 +32,7 @@
 </form>
 
 {% if daftar_pengumuman %}
-  <div class="grid-cards">
+  <div class="grid-cards {% if daftar_pengumuman|length == 1 %}grid-single{% elif daftar_pengumuman|length >= 3 %}grid-3{% endif %}">
     {% for p in daftar_pengumuman %}
       <article class="nb-card {% if p.disematkan %}nb-card-sky{% endif %}" style="display: flex; flex-direction: column; justify-content: space-between;">
         <div>

@@ -31,7 +31,7 @@
 {% endif %}
 
 {% if daftar_pengurus %}
-  <div class="grid-cards grid-3">
+  <div class="grid-cards {% if daftar_pengurus|length == 1 %}grid-single{% elif daftar_pengurus|length >= 3 %}grid-3{% endif %}">
     {% for p in daftar_pengurus %}
       <article class="nb-card">
         <div class="pengurus-head">

@@ -6,10 +6,11 @@
   <div class="hero-grid">
     <div class="hero-copy">
       <h1 id="hero-heading">Portal Informasi &amp; Presensi OSIS SMK</h1>
-      <p>Pantau jadwal kegiatan organisasi, baca pengumuman resmi pengurus, dan catat kehadiran Anda memakai NIS serta kode sesi.</p>
+      <p>Pantau jadwal kegiatan organisasi, baca pengumuman resmi pengurus, dan catat kehadiran Anda langsung memakai NIS serta kode sesi dari panitia.</p>
       <div class="hero-actions">
         <a href="#daftar-kegiatan" class="btn btn-primary">Lihat Daftar Kegiatan</a>
         <a href="{{ url_for('riwayat') }}" class="btn btn-secondary">Cek Riwayat NIS</a>
+        <a href="{{ url_for('profil_pengurus') }}" class="btn btn-secondary">Profil Pengurus</a>
       </div>
     </div>
 
@@ -45,48 +46,6 @@
       {% endif %}
     </aside>
   </div>
-</section>
-
-<section class="section-block" aria-labelledby="heading-pengumuman">
-  <div class="section-header">
-    <div>
-      <h2 id="heading-pengumuman">Pengumuman Terbaru</h2>
-      <p class="text-muted">Informasi resmi dan agenda terbaru dari pengurus OSIS.</p>
-    </div>
-    <a href="{{ url_for('pengumuman_list') }}" class="btn btn-secondary btn-sm">Semua Pengumuman</a>
-  </div>
-
-  {% if pengumuman_list %}
-    <div class="grid-2">
-      {% for p in pengumuman_list %}
-        <article class="nb-card {% if p.disematkan %}nb-card-sky{% endif %}">
-          <div class="card-head">
-            <div class="tag-row">
-              <span class="tag {% if p.kategori == 'Penting' %}tag-warning{% elif p.kategori == 'Agenda' %}tag-accent{% else %}tag-info{% endif %}">
-                {{ p.kategori }}
-              </span>
-              {% if p.disematkan %}
-                <span class="tag tag-accent">Disematkan</span>
-              {% endif %}
-            </div>
-            <span class="text-muted" style="font-size: 0.82rem;">{{ p.created_at|date_id }}</span>
-          </div>
-          <h3 class="h3" style="margin-bottom: 0.45rem;">{{ p.judul }}</h3>
-          <p class="text-muted" style="font-size: 0.93rem;">
-            {{ p.isi[:140] }}{% if p.isi|length > 140 %}...{% endif %}
-          </p>
-          <div class="card-actions">
-            <a href="{{ url_for('pengumuman_detail', pengumuman_id=p.id) }}" class="btn btn-secondary btn-sm">Baca Selengkapnya</a>
-          </div>
-        </article>
-      {% endfor %}
-    </div>
-  {% else %}
-    <div class="empty-state">
-      <h3>Belum ada pengumuman yang diterbitkan</h3>
-      <p>Pengumuman akan muncul di sini setelah pengurus menuliskannya melalui panel admin.</p>
-    </div>
-  {% endif %}
 </section>
 
 <section id="daftar-kegiatan" class="section-block" aria-labelledby="heading-kegiatan">
@@ -129,43 +88,79 @@
   </form>
 
   {% if kegiatan_list %}
-    <div class="grid-cards">
-      {% for k in kegiatan_list %}
-        <article class="nb-card" style="display: flex; flex-direction: column; justify-content: space-between;">
-          <div>
-            <div class="card-head">
-              <div class="tag-row">
-                {% if k.status_presensi == 'buka' %}
-                  <span class="tag tag-open">Presensi Buka</span>
-                {% else %}
-                  <span class="tag tag-closed">Ditutup</span>
-                {% endif %}
-                <span class="tag tag-info">{{ k.kategori }}</span>
+    {% if kegiatan_list|length == 1 %}
+      {% set k = kegiatan_list[0] %}
+      <article class="nb-card nb-card-wide">
+        <div>
+          <div class="card-head">
+            <div class="tag-row">
+              {% if k.status_presensi == 'buka' %}
+                <span class="tag tag-open">Presensi Buka</span>
+              {% else %}
+                <span class="tag tag-closed">Ditutup</span>
+              {% endif %}
+              <span class="tag tag-info">{{ k.kategori }}</span>
+            </div>
+            <span class="text-muted" style="font-size: 0.86rem; font-weight: 700;">{{ k.total_hadir }} catatan</span>
+          </div>
+          <h3 class="h2" style="margin-bottom: 0.5rem;">{{ k.judul }}</h3>
+          <p class="text-muted" style="font-size: 0.96rem;">
+            {{ k.deskripsi or 'Belum ada deskripsi tambahan untuk kegiatan ini.' }}
+          </p>
+        </div>
+
+        <div class="nb-card-wide-side">
+          <div class="meta-list">
+            <div class="meta-item"><strong>Lokasi:</strong> {{ k.lokasi }}</div>
+            <div class="meta-item"><strong>Waktu:</strong> {{ k.tanggal_mulai|dt_id }}</div>
+            <div class="meta-item"><strong>Kehadiran Tercatat:</strong> {{ k.total_hadir }} anggota</div>
+          </div>
+          {% if k.status_presensi == 'buka' %}
+            <a href="{{ url_for('kegiatan_detail', kegiatan_id=k.id) }}" class="btn btn-primary btn-full">Isi Presensi Sekarang</a>
+          {% else %}
+            <a href="{{ url_for('kegiatan_detail', kegiatan_id=k.id) }}" class="btn btn-secondary btn-full">Lihat Detail Kegiatan</a>
+          {% endif %}
+        </div>
+      </article>
+    {% else %}
+      <div class="grid-cards {% if kegiatan_list|length >= 3 %}grid-3{% endif %}">
+        {% for k in kegiatan_list %}
+          <article class="nb-card" style="display: flex; flex-direction: column; justify-content: space-between;">
+            <div>
+              <div class="card-head">
+                <div class="tag-row">
+                  {% if k.status_presensi == 'buka' %}
+                    <span class="tag tag-open">Presensi Buka</span>
+                  {% else %}
+                    <span class="tag tag-closed">Ditutup</span>
+                  {% endif %}
+                  <span class="tag tag-info">{{ k.kategori }}</span>
+                </div>
+                <span class="text-muted" style="font-size: 0.84rem; font-weight: 700;">{{ k.total_hadir }} catatan</span>
               </div>
-              <span class="text-muted" style="font-size: 0.84rem; font-weight: 700;">{{ k.total_hadir }} catatan</span>
+
+              <h3 class="h3" style="margin-bottom: 0.45rem;">{{ k.judul }}</h3>
+              <p class="text-muted" style="font-size: 0.92rem; margin-bottom: 0.85rem;">
+                {{ k.deskripsi or 'Belum ada deskripsi tambahan untuk kegiatan ini.' }}
+              </p>
+
+              <div class="meta-list">
+                <div class="meta-item"><strong>Lokasi:</strong> {{ k.lokasi }}</div>
+                <div class="meta-item"><strong>Waktu:</strong> {{ k.tanggal_mulai|dt_id }}</div>
+              </div>
             </div>
 
-            <h3 class="h3" style="margin-bottom: 0.45rem;">{{ k.judul }}</h3>
-            <p class="text-muted" style="font-size: 0.92rem; margin-bottom: 0.85rem;">
-              {{ k.deskripsi or 'Belum ada deskripsi tambahan untuk kegiatan ini.' }}
-            </p>
-
-            <div class="meta-list">
-              <div class="meta-item"><strong>Lokasi:</strong> {{ k.lokasi }}</div>
-              <div class="meta-item"><strong>Waktu:</strong> {{ k.tanggal_mulai|dt_id }}</div>
+            <div class="card-actions">
+              {% if k.status_presensi == 'buka' %}
+                <a href="{{ url_for('kegiatan_detail', kegiatan_id=k.id) }}" class="btn btn-primary btn-full">Isi Presensi Sekarang</a>
+              {% else %}
+                <a href="{{ url_for('kegiatan_detail', kegiatan_id=k.id) }}" class="btn btn-secondary btn-full">Lihat Detail Kegiatan</a>
+              {% endif %}
             </div>
-          </div>
-
-          <div class="card-actions">
-            {% if k.status_presensi == 'buka' %}
-              <a href="{{ url_for('kegiatan_detail', kegiatan_id=k.id) }}" class="btn btn-primary btn-full">Isi Presensi Sekarang</a>
-            {% else %}
-              <a href="{{ url_for('kegiatan_detail', kegiatan_id=k.id) }}" class="btn btn-secondary btn-full">Lihat Detail Kegiatan</a>
-            {% endif %}
-          </div>
-        </article>
-      {% endfor %}
-    </div>
+          </article>
+        {% endfor %}
+      </div>
+    {% endif %}
   {% elif total_semua_kegiatan > 0 %}
     <div class="empty-state">
       <h3>Tidak ada kegiatan yang cocok</h3>
@@ -180,5 +175,88 @@
       <p>Pengurus belum menambahkan agenda kegiatan organisasi. Periksa kembali nanti atau login ke panel pengurus.</p>
     </div>
   {% endif %}
+</section>
+
+<section class="section-block" aria-label="Pengumuman dan cek riwayat cepat">
+  <div class="grid-portal-split">
+    <div>
+      <div class="section-header">
+        <div>
+          <h2 id="heading-pengumuman">Pengumuman Terbaru</h2>
+          <p class="text-muted">Informasi resmi dan agenda terbaru dari pengurus OSIS.</p>
+        </div>
+        <a href="{{ url_for('pengumuman_list') }}" class="btn btn-secondary btn-sm">Semua Pengumuman</a>
+      </div>
+
+      {% if pengumuman_list %}
+        <div class="form-stack">
+          {% for p in pengumuman_list %}
+            <article class="nb-card {% if p.disematkan %}nb-card-sky{% endif %}">
+              <div class="card-head">
+                <div class="tag-row">
+                  <span class="tag {% if p.kategori == 'Penting' %}tag-warning{% elif p.kategori == 'Agenda' %}tag-accent{% else %}tag-info{% endif %}">
+                    {{ p.kategori }}
+                  </span>
+                  {% if p.disematkan %}
+                    <span class="tag tag-accent">Disematkan</span>
+                  {% endif %}
+                </div>
+                <span class="text-muted" style="font-size: 0.82rem;">{{ p.created_at|date_id }}</span>
+              </div>
+              <h3 class="h3" style="margin-bottom: 0.45rem;">{{ p.judul }}</h3>
+              <p class="text-muted" style="font-size: 0.93rem;">
+                {{ p.isi[:160] }}{% if p.isi|length > 160 %}...{% endif %}
+              </p>
+              <div class="card-actions">
+                <a href="{{ url_for('pengumuman_detail', pengumuman_id=p.id) }}" class="btn btn-secondary btn-sm">Baca Selengkapnya</a>
+              </div>
+            </article>
+          {% endfor %}
+        </div>
+      {% else %}
+        <div class="empty-state">
+          <h3>Belum ada pengumuman yang diterbitkan</h3>
+          <p>Pengumuman akan muncul di sini setelah pengurus menuliskannya melalui panel admin.</p>
+          {% if session.get('admin_id') %}
+            <div style="margin-top: 1rem;">
+              <a href="{{ url_for('admin_pengumuman') }}" class="btn btn-primary btn-sm">Tulis Pengumuman</a>
+            </div>
+          {% endif %}
+        </div>
+      {% endif %}
+    </div>
+
+    <aside class="nb-card nb-card-sky" aria-labelledby="heading-quick-nis">
+      <h2 id="heading-quick-nis" class="h2" style="margin-bottom: 0.35rem;">Cek Riwayat NIS Cepat</h2>
+      <p class="text-muted" style="margin-bottom: 1rem;">Periksa rekap kehadiran Anda pada seluruh kegiatan OSIS dengan memasukkan NIS.</p>
+
+      <form method="GET" action="{{ url_for('riwayat') }}" class="form-stack" data-loading-label="Mencari riwayat...">
+        <div class="field-group">
+          <label class="field-label" for="home-nis">Nomor Induk Siswa (NIS)</label>
+          <input id="home-nis" type="text" name="nis" maxlength="30" class="input text-mono" placeholder="Contoh: 2024001" required>
+        </div>
+        <button type="submit" class="btn btn-primary btn-full">Cari Riwayat Presensi</button>
+      </form>
+
+      <div class="quick-links-list" aria-label="Tautan layanan portal">
+        <a href="{{ url_for('profil_pengurus') }}" class="btn btn-secondary btn-full">Lihat Susunan Pengurus OSIS</a>
+        <a href="{{ url_for('pengumuman_list') }}" class="btn btn-secondary btn-full">Buka Arsip Pengumuman</a>
+      </div>
+    </aside>
+  </div>
+</section>
+
+<section class="section-block" aria-labelledby="heading-panduan">
+  <div class="grid-2">
+    <article class="nb-card">
+      <h2 id="heading-panduan" class="h3" style="margin-bottom: 0.45rem;">Panduan Pengisian Presensi</h2>
+      <p class="text-muted">Buka halaman kegiatan yang berstatus Presensi Buka, isi NIS beserta nama dan kelas Anda, lalu masukkan kode sesi yang dibagikan panitia OSIS di lokasi kegiatan.</p>
+    </article>
+
+    <article class="nb-card">
+      <h2 class="h3" style="margin-bottom: 0.45rem;">Bantuan &amp; Koreksi Data</h2>
+      <p class="text-muted">Jika kode sesi sudah ditutup atau terdapat kesalahan penulisan NIS dan status kehadiran, hubungi sekretaris atau pengurus OSIS yang bertugas agar diperbarui melalui rekap admin.</p>
+    </article>
+  </div>
 </section>
 {% endblock %}

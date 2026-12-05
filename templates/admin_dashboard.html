@@ -111,7 +111,7 @@
 </form>
 
 {% if kegiatan_list %}
-  <div class="grid-cards">
+  <div class="grid-cards {% if kegiatan_list|length == 1 %}grid-single{% elif kegiatan_list|length >= 3 %}grid-3{% endif %}">
     {% for k in kegiatan_list %}
       <article class="nb-card" style="display: flex; flex-direction: column; justify-content: space-between;">
         <div>

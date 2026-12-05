@@ -41,7 +41,7 @@
       </div>
     </div>
 
-    <div class="grid-cards">
+    <div class="grid-cards {% if hasil|length == 1 %}grid-single{% elif hasil|length >= 3 %}grid-3{% endif %}">
       {% for r in hasil %}
         <article class="nb-card">
           <div class="card-head">
